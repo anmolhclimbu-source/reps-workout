@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import { buildSeed } from "./seed";
+import { runSync, type PullBody, type SheetIo } from "./sync";
+import { defaultSettings } from "./logic";
+import type { TemplateRow } from "./types";
+
+function io(handlers: {
+  get?: (params: Record<string, string>) => PullBody;
+  post?: (body: Record<string, unknown>) => void;
+}): { sheet: SheetIo; posts: Record<string, unknown>[] } {
+  const posts: Record<string, unknown>[] = [];
+  return {
+    posts,
+    sheet: {
+      async get(params) {
+        return handlers.get?.(params) ?? { ok: true, templates: [], exercises: [] };
+      },
+      async post(body) {
+        posts.push(body);
+        handlers.post?.(body);
+        return {};
+      },
+    },
+  };
+}
+
+const seed = buildSeed();
+
+describe("runSync", () => {
+  it("uploads phone templates when the sheet tab is empty", async () => {
+    const fake = io({});
+    const result = await runSync(
+      {
+        settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec" },
+        exercises: seed.exercises,
+        templates: seed.templates,
+        workouts: [],
+        outbox: [],
+      },
+      fake.sheet,
+      100,
+    );
+    expect(result.templates.map((t) => t.name)).toEqual(["Push Day", "Pull Day", "Legs And Abs"]);
+    const upload = fake.posts.find((p) => p.action === "pushTemplates") as { rows: TemplateRow[] };
+    expect(upload.rows[0]!.template_name).toBe("Push Day");
+    expect(result.message).toMatch(/uploaded/i);
+  });
+
+  it("adopts a template the assistant added and pushes the finished workout once", async () => {
+    const fake = io({
+      get: () => ({
+        ok: true,
+        templates: [
+          {
+            template_name: "Arms",
+            order: 1,
+            exercise: "Bicep Curl (Barbell)",
+            sets: 3,
+            reps: 8,
+            weight_kg: 30,
+            rest_s: 75,
+            notes: "",
+          },
+        ],
+        exercises: [],
+      }),
+    });
+    const workout = seed.workouts.find((w) => w.id === "wo-2026-11-26")!;
+    const result = await runSync(
+      {
+        settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec", syncSecret: "s3cret" },
+        exercises: seed.exercises,
+        templates: seed.templates,
+        workouts: [workout],
+        outbox: [{ id: "workout:wo-2026-11-26", kind: "workout", workoutId: workout.id, createdAt: 1 }],
+      },
+      fake.sheet,
+      200,
+    );
+    expect(result.templates.map((t) => t.name)).toEqual(["Arms"]);
+    expect(result.clearOutboxIds).toEqual(["workout:wo-2026-11-26"]);
+    const pushed = fake.posts.find((p) => p.action === "pushWorkout") as { secret: string; rows: { exercise: string }[] };
+    expect(pushed.secret).toBe("s3cret");
+    expect(pushed.rows.some((r) => r.exercise === "Lat Pulldown (Cable)")).toBe(true);
+    expect(result.settingsPatch.lastSyncError).toBeNull();
+  });
+
+  it("refuses a URL that is not the web app", async () => {
+    const fake = io({});
+    await expect(
+      runSync(
+        {
+          settings: { ...defaultSettings(), sheetUrl: "https://example.com" },
+          exercises: [],
+          templates: [],
+          workouts: [],
+          outbox: [],
+        },
+        fake.sheet,
+        1,
+      ),
+    ).rejects.toThrow(/exec/);
+    expect(fake.posts).toHaveLength(0);
+  });
+});

@@ -1,0 +1,119 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
+import { ExerciseForm } from "@/components/exercise-form";
+import { Button } from "@/components/ui/button";
+import { formatDay, formatSet } from "@/lib/format";
+import { bestSet, exerciseHistory, prExerciseIds, setScore } from "@/lib/logic";
+import { useStore } from "@/lib/store";
+
+export function ExerciseDetailScreen() {
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
+  const router = useRouter();
+  const { exercises, workouts, deleteExercise } = useStore();
+  const exercise = exercises.find((item) => item.id === id) ?? null;
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const history = exerciseHistory(id, workouts);
+
+  if (!exercise) {
+    return (
+      <div className="grid min-h-dvh place-items-center px-6 text-center">
+        <Link href="/exercises" className="text-gym">
+          Back to exercises
+        </Link>
+      </div>
+    );
+  }
+
+  const points = [...history].reverse().map((session) => {
+    const top = bestSet(session.sets);
+    return top ? setScore(top.kg, top.reps) : 0;
+  });
+
+  return (
+    <div className="min-h-dvh px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(8rem+env(safe-area-inset-bottom))]">
+      <Link href="/exercises" className="inline-flex items-center gap-1 text-gym">
+        <ChevronLeft className="size-5" /> Exercises
+      </Link>
+      <h1 className="mt-3 text-[32px] leading-tight font-bold tracking-tight">{exercise.name}</h1>
+      <p className="mt-1 text-sm text-faint">
+        {exercise.bodyPart} · {exercise.category}
+        {exercise.custom ? " · Custom" : ""}
+      </p>
+      <Spark points={points} />
+      {exercise.custom ? (
+        <div className="mt-3 flex gap-3">
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button
+            variant="ghost"
+            className="text-destructive"
+            onClick={() => {
+              void deleteExercise(exercise.id).then((message) => {
+                if (message) setError(message);
+                else router.replace("/exercises");
+              });
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      ) : null}
+      {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+      <h2 className="mt-6 text-lg font-semibold">History</h2>
+      {history.length === 0 ? (
+        <p className="mt-2 text-sm text-faint">No completed sets yet. It will show up here after a workout.</p>
+      ) : (
+        <ul className="mt-2 grid gap-2">
+          {history.map((session) => {
+            const workout = workouts.find((item) => item.id === session.workoutId);
+            const pr = workout ? prExerciseIds(workout, workouts).includes(exercise.id) : false;
+            return (
+              <li key={session.workoutId} className="rounded-xl border border-border bg-card px-3 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Link href={`/history/detail?id=${session.workoutId}`} className="font-medium">
+                    {formatDay(session.at)}
+                  </Link>
+                  {pr ? <span className="text-sm font-semibold text-gym">PR</span> : null}
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {session.sets
+                    .filter((set) => set.completed)
+                    .map((set) => formatSet(set.kg, set.reps))
+                    .join(", ")}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ExerciseForm open={editing} exercise={exercise} onClose={() => setEditing(false)} />
+    </div>
+  );
+}
+
+function Spark({ points }: { points: number[] }) {
+  if (points.length < 2) return null;
+  const max = Math.max(...points);
+  const min = Math.min(...points);
+  const width = 320;
+  const height = 72;
+  const d = points
+    .map((value, index) => {
+      const x = (index / (points.length - 1)) * width;
+      const y = height - 8 - ((value - min) / (max - min || 1)) * (height - 16);
+      return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-20 w-full" role="img" aria-label="Best set over time">
+      <path d={d} fill="none" stroke="#2f9bf2" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}

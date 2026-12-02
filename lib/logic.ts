@@ -1,0 +1,531 @@
+import type {
+  BackupFile,
+  BodyPart,
+  Category,
+  Exercise,
+  Settings,
+  Template,
+  TemplateExercise,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
+} from "./types";
+import { BODY_PARTS, CATEGORIES } from "./types";
+
+export function newId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `id-${Date.now().toString(36)}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function slugId(prefix: string, name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${prefix}-${slug}`;
+}
+
+/** Epley estimated one-rep max. Returns 0 when the set has no external load. */
+export function epley(kg: number, reps: number): number {
+  if (!(kg > 0) || !(reps > 0)) return 0;
+  if (reps === 1) return kg;
+  return kg * (1 + reps / 30);
+}
+
+/**
+ * Comparable score for "was this better?".
+ * Loaded sets use Epley. Bodyweight sets (0 kg) score by reps.
+ */
+export function setScore(kg: number, reps: number): number {
+  if (!(reps > 0)) return 0;
+  if (!(kg > 0)) return reps;
+  return epley(kg, reps);
+}
+
+export function defaultSettings(): Settings {
+  return {
+    sheetUrl: "",
+    syncSecret: "",
+    sound: true,
+    wakeLock: true,
+    notify: false,
+    lastSyncAt: null,
+    lastSyncError: null,
+  };
+}
+
+export function workoutVolume(workout: Workout): number {
+  let total = 0;
+  for (const ex of workout.exercises) {
+    for (const set of ex.sets) {
+      if (!set.completed || !(set.kg > 0) || !(set.reps > 0)) continue;
+      total += set.kg * set.reps;
+    }
+  }
+  return total;
+}
+
+export function completedSetCount(workout: Workout): number {
+  let n = 0;
+  for (const ex of workout.exercises) {
+    for (const set of ex.sets) if (set.completed) n += 1;
+  }
+  return n;
+}
+
+export function plannedSetCount(workout: Workout): number {
+  return workout.exercises.reduce((n, ex) => n + ex.sets.length, 0);
+}
+
+export function bestSet(sets: WorkoutSet[]): WorkoutSet | null {
+  let best: WorkoutSet | null = null;
+  let bestScore = 0;
+  for (const set of sets) {
+    if (!set.completed) continue;
+    const score = setScore(set.kg, set.reps);
+    if (score > bestScore) {
+      best = set;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+export function bestScoreOf(sets: WorkoutSet[]): number {
+  const winner = bestSet(sets);
+  return winner ? setScore(winner.kg, winner.reps) : 0;
+}
+
+export function finishedWorkouts(workouts: Workout[]): Workout[] {
+  return workouts.filter((w) => w.finishedAt != null);
+}
+
+export function prExerciseIds(workout: Workout, history: Workout[]): string[] {
+  const prior = new Map<string, number>();
+  for (const w of history) {
+    if (w.id === workout.id || w.finishedAt == null || w.startedAt >= workout.startedAt) continue;
+    for (const ex of w.exercises) {
+      prior.set(ex.exerciseId, Math.max(prior.get(ex.exerciseId) ?? 0, bestScoreOf(ex.sets)));
+    }
+  }
+  const prs: string[] = [];
+  for (const ex of workout.exercises) {
+    const score = bestScoreOf(ex.sets);
+    if (score > (prior.get(ex.exerciseId) ?? 0)) prs.push(ex.exerciseId);
+  }
+  return prs;
+}
+
+export function previousCompletedSets(
+  exerciseId: string,
+  before: number,
+  workouts: Workout[],
+): { kg: number; reps: number }[] | null {
+  const prior = workouts
+    .filter((w) => w.finishedAt != null && w.startedAt < before)
+    .filter((w) =>
+      w.exercises.some(
+        (ex) => ex.exerciseId === exerciseId && ex.sets.some((s) => s.completed && s.reps > 0),
+      ),
+    )
+    .sort((a, b) => b.startedAt - a.startedAt);
+  const last = prior[0];
+  if (!last) return null;
+  const ex = last.exercises.find((e) => e.exerciseId === exerciseId);
+  if (!ex) return null;
+  const sets = ex.sets
+    .filter((s) => s.completed && s.reps > 0)
+    .map((s) => ({ kg: s.kg, reps: s.reps }));
+  return sets.length ? sets : null;
+}
+
+export function lastSessionBest(
+  exerciseId: string,
+  workouts: Workout[],
+): { kg: number; reps: number } | null {
+  const sets = previousCompletedSets(exerciseId, Number.POSITIVE_INFINITY, workouts);
+  if (!sets) return null;
+  return sets.reduce((best, set) => (setScore(set.kg, set.reps) > setScore(best.kg, best.reps) ? set : best));
+}
+
+export function makeSets(
+  count: number,
+  targetKg: number,
+  targetReps: number,
+  previous: { kg: number; reps: number }[] | null,
+  ids: string[] = [],
+): WorkoutSet[] {
+  const n = Math.max(1, Math.round(count) || 1);
+  const sets: WorkoutSet[] = [];
+  for (let i = 0; i < n; i++) {
+    const prev = previous?.[i];
+    sets.push({
+      id: ids[i] ?? newId(),
+      kg: prev ? prev.kg : targetKg,
+      reps: prev ? prev.reps : targetReps,
+      completed: false,
+    });
+  }
+  return sets;
+}
+
+export function addedSet(sets: WorkoutSet[], id: string): WorkoutSet {
+  const last = sets[sets.length - 1];
+  return { id, kg: last?.kg ?? 0, reps: last?.reps ?? 0, completed: false };
+}
+
+export function moveItem<T>(items: T[], index: number, dir: -1 | 1): T[] {
+  const next = index + dir;
+  if (index < 0 || index >= items.length || next < 0 || next >= items.length) return items;
+  const copy = items.slice();
+  const [item] = copy.splice(index, 1);
+  copy.splice(next, 0, item!);
+  return copy;
+}
+
+export function duplicateName(name: string, taken: string[]): string {
+  const lower = new Set(taken.map((t) => t.toLowerCase()));
+  let candidate = `${name} copy`;
+  let n = 2;
+  while (lower.has(candidate.toLowerCase())) {
+    candidate = `${name} copy ${n}`;
+    n += 1;
+  }
+  return candidate;
+}
+
+export function duplicateTemplate(template: Template, now: number, takenNames: string[]): Template {
+  return {
+    ...template,
+    id: newId(),
+    name: duplicateName(template.name, takenNames),
+    createdAt: now,
+    updatedAt: now,
+    position: template.position + 0.5,
+    exercises: template.exercises.map((ex) => ({ ...ex, id: newId() })),
+  };
+}
+
+export function normalizePositions(templates: Template[]): Template[] {
+  return templates
+    .slice()
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name))
+    .map((t, i) => ({ ...t, position: i }));
+}
+
+export function restRemaining(endsAt: number, now: number): number {
+  return Math.max(0, endsAt - now);
+}
+
+/** Shift a rest end time. Extending a finished timer starts from now. Never goes below now. */
+export function shiftRestEnd(endsAt: number, now: number, deltaSeconds: number): number {
+  const base = deltaSeconds > 0 ? Math.max(endsAt, now) : endsAt;
+  return Math.max(now, base + deltaSeconds * 1000);
+}
+
+export function durationMinutes(startedAt: number, finishedAt: number): number {
+  return Math.max(1, Math.round((finishedAt - startedAt) / 60000));
+}
+
+export function isAppsScriptUrl(url: string): boolean {
+  try {
+    const u = new URL(url.trim());
+    return (
+      u.protocol === "https:" &&
+      u.hostname === "script.google.com" &&
+      u.pathname.includes("/macros/s/") &&
+      u.pathname.endsWith("/exec")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function categoryFromName(name: string): Category {
+  const match = name.match(/\(([^)]+)\)\s*$/);
+  const raw = match?.[1]?.toLowerCase() ?? "";
+  const map: Record<string, Category> = {
+    barbell: "Barbell",
+    dumbbell: "Dumbbell",
+    machine: "Machine",
+    cable: "Cable",
+    bodyweight: "Bodyweight",
+    smith: "Smith",
+    kettlebell: "Kettlebell",
+    band: "Band",
+    cardio: "Cardio",
+  };
+  return map[raw] ?? "Other";
+}
+
+export function isBodyPart(value: string): value is BodyPart {
+  return (BODY_PARTS as readonly string[]).includes(value);
+}
+
+export function isCategory(value: string): value is Category {
+  return (CATEGORIES as readonly string[]).includes(value);
+}
+
+export function exerciseNameTaken(exercises: Exercise[], name: string, exceptId?: string): boolean {
+  const n = name.trim().toLowerCase();
+  return exercises.some((e) => e.id !== exceptId && e.name.trim().toLowerCase() === n);
+}
+
+export function templateStamp(template: Template, workouts: Workout[]): number {
+  let latest = template.updatedAt;
+  for (const w of workouts) {
+    if (w.templateId === template.id && w.finishedAt != null && w.startedAt > latest) {
+      latest = w.startedAt;
+    }
+  }
+  return latest;
+}
+
+export function buildWorkoutFromTemplate(
+  template: Template,
+  history: Workout[],
+  now: number,
+  id: string,
+): Workout {
+  return {
+    id,
+    name: template.name,
+    templateId: template.id,
+    startedAt: now,
+    finishedAt: null,
+    rest: null,
+    exercises: template.exercises.map((ex) => ({
+      id: newId(),
+      exerciseId: ex.exerciseId,
+      restS: ex.restS,
+      notes: ex.notes,
+      sets: makeSets(
+        ex.sets,
+        ex.weightKg,
+        ex.reps,
+        previousCompletedSets(ex.exerciseId, now, history),
+      ),
+    })),
+  };
+}
+
+export function buildEmptyWorkout(now: number, id: string, name = "Workout"): Workout {
+  return {
+    id,
+    name,
+    templateId: null,
+    startedAt: now,
+    finishedAt: null,
+    exercises: [],
+    rest: null,
+  };
+}
+
+export function workoutAsTemplate(workout: Workout, now: number, takenNames: string[]): Template {
+  let name = workout.name.trim() || "Workout";
+  const lower = new Set(takenNames.map((n) => n.toLowerCase()));
+  if (lower.has(name.toLowerCase())) name = duplicateName(name, takenNames);
+  return {
+    id: newId(),
+    name,
+    createdAt: now,
+    updatedAt: now,
+    position: now,
+    exercises: workout.exercises.map((ex) => {
+      const top = bestSet(ex.sets);
+      const last = [...ex.sets].reverse().find((s) => s.reps > 0) ?? ex.sets[ex.sets.length - 1];
+      const plan: TemplateExercise = {
+        id: newId(),
+        exerciseId: ex.exerciseId,
+        sets: Math.max(1, ex.sets.length),
+        reps: top?.reps || last?.reps || 8,
+        weightKg: top?.kg ?? last?.kg ?? 0,
+        restS: ex.restS || 90,
+        notes: ex.notes,
+      };
+      return plan;
+    }),
+  };
+}
+
+export function filterExercises(
+  exercises: Exercise[],
+  query: string,
+  bodyPart: BodyPart | "Any",
+  category: Category | "Any",
+): Exercise[] {
+  const q = query.trim().toLowerCase();
+  return exercises.filter((e) => {
+    if (bodyPart !== "Any" && e.bodyPart !== bodyPart) return false;
+    if (category !== "Any" && e.category !== category) return false;
+    if (q && !e.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+export function lastPerformedMap(workouts: Workout[]): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const w of workouts) {
+    if (w.finishedAt == null) continue;
+    for (const ex of w.exercises) {
+      if (!ex.sets.some((s) => s.completed && s.reps > 0)) continue;
+      map.set(ex.exerciseId, Math.max(map.get(ex.exerciseId) ?? 0, w.startedAt));
+    }
+  }
+  return map;
+}
+
+export function sortExercises(
+  list: Exercise[],
+  mode: "name" | "recent",
+  lastAt: Map<string, number>,
+): Exercise[] {
+  const copy = list.slice();
+  if (mode === "name") return copy.sort((a, b) => a.name.localeCompare(b.name));
+  return copy.sort(
+    (a, b) => (lastAt.get(b.id) ?? 0) - (lastAt.get(a.id) ?? 0) || a.name.localeCompare(b.name),
+  );
+}
+
+export interface MonthGroup {
+  key: string;
+  labelTs: number;
+  workouts: Workout[];
+}
+
+export function groupWorkoutsByMonth(workouts: Workout[]): MonthGroup[] {
+  const finished = finishedWorkouts(workouts).sort((a, b) => b.startedAt - a.startedAt);
+  const groups: MonthGroup[] = [];
+  for (const w of finished) {
+    const d = new Date(w.startedAt);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    const last = groups[groups.length - 1];
+    if (!last || last.key !== key) groups.push({ key, labelTs: w.startedAt, workouts: [w] });
+    else last.workouts.push(w);
+  }
+  return groups;
+}
+
+export interface RecentPr {
+  workoutId: string;
+  at: number;
+  exerciseId: string;
+  kg: number;
+  reps: number;
+}
+
+export function recentPrs(workouts: Workout[], limit: number): RecentPr[] {
+  const finished = finishedWorkouts(workouts).sort((a, b) => b.startedAt - a.startedAt);
+  const out: RecentPr[] = [];
+  for (const w of finished) {
+    const ids = new Set(prExerciseIds(w, workouts));
+    for (const ex of w.exercises) {
+      if (!ids.has(ex.exerciseId)) continue;
+      const top = bestSet(ex.sets);
+      if (!top) continue;
+      out.push({
+        workoutId: w.id,
+        at: w.startedAt,
+        exerciseId: ex.exerciseId,
+        kg: top.kg,
+        reps: top.reps,
+      });
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+export function periodStats(workouts: Workout[], now: number) {
+  const finished = finishedWorkouts(workouts);
+  const windowStart = now - 30 * 86_400_000;
+  const recent = finished.filter((w) => w.startedAt >= windowStart && w.startedAt <= now);
+  const sum = (list: Workout[]) => list.reduce((total, w) => total + workoutVolume(w), 0);
+  return {
+    workouts: finished.length,
+    recentWorkouts: recent.length,
+    recentVolume: sum(recent),
+    totalVolume: sum(finished),
+  };
+}
+
+export function exerciseHistory(
+  exerciseId: string,
+  workouts: Workout[],
+): (WorkoutExercise & { at: number; workoutId: string; workoutName: string })[] {
+  return finishedWorkouts(workouts)
+    .filter((w) => w.exercises.some((ex) => ex.exerciseId === exerciseId && ex.sets.some((s) => s.completed)))
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .map((w) => {
+      const ex = w.exercises.find((e) => e.exerciseId === exerciseId)!;
+      return { ...ex, at: w.startedAt, workoutId: w.id, workoutName: w.name };
+    });
+}
+
+function normalizeWorkout(w: Workout): Workout {
+  return {
+    id: w.id,
+    name: w.name || "Workout",
+    templateId: w.templateId ?? null,
+    startedAt: w.startedAt,
+    finishedAt: w.finishedAt ?? null,
+    rest: w.rest ?? null,
+    exercises: Array.isArray(w.exercises) ? w.exercises : [],
+  };
+}
+
+export function parseBackup(raw: string): { ok: true; data: BackupFile } | { ok: false; error: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "That file is not valid JSON." };
+  }
+  if (!parsed || typeof parsed !== "object") return { ok: false, error: "Backup must be a JSON object." };
+  const obj = parsed as Partial<BackupFile>;
+  if (obj.version !== 1) return { ok: false, error: "This app reads backup version 1 only." };
+  if (!Array.isArray(obj.exercises) || !Array.isArray(obj.templates) || !Array.isArray(obj.workouts)) {
+    return { ok: false, error: "Backup is missing exercises, templates, or workouts." };
+  }
+  for (const ex of obj.exercises) {
+    if (!ex || typeof ex.id !== "string" || typeof ex.name !== "string") {
+      return { ok: false, error: "An exercise in the backup is missing an id or name." };
+    }
+    if (!isBodyPart(ex.bodyPart) || !isCategory(ex.category)) {
+      return { ok: false, error: `Exercise “${ex.name}” has a body part or category this app does not know.` };
+    }
+  }
+  for (const t of obj.templates) {
+    if (!t || typeof t.id !== "string" || typeof t.name !== "string" || !Array.isArray(t.exercises)) {
+      return { ok: false, error: "A template in the backup is incomplete." };
+    }
+  }
+  for (const w of obj.workouts) {
+    if (!w || typeof w.id !== "string" || typeof w.startedAt !== "number" || !Array.isArray(w.exercises)) {
+      return { ok: false, error: "A workout in the backup is incomplete." };
+    }
+  }
+  return {
+    ok: true,
+    data: {
+      version: 1,
+      exportedAt: typeof obj.exportedAt === "string" ? obj.exportedAt : new Date().toISOString(),
+      exercises: obj.exercises,
+      templates: obj.templates.map((t) => ({
+        ...t,
+        position: typeof t.position === "number" ? t.position : 0,
+        exercises: t.exercises.map((ex) => ({ ...ex, notes: ex.notes ?? "" })),
+      })),
+      workouts: obj.workouts.map((w) => normalizeWorkout(w)),
+      settings: { ...defaultSettings(), ...(obj.settings ?? {}) },
+    },
+  };
+}
+
+export function activeWorkout(workouts: Workout[]): Workout | null {
+  const open = workouts.filter((w) => w.finishedAt == null).sort((a, b) => b.startedAt - a.startedAt);
+  return open[0] ?? null;
+}

@@ -1,0 +1,162 @@
+# Reps
+
+A personal workout log for the gym. It is a free static site: no account, no server, kilograms only. Workouts stay in IndexedDB on the phone, and you can optionally mirror them to a Google Sheet so an assistant can read history and write templates.
+
+The phone UI follows the dark Start / History / Exercises flow: templates, a live workout with previous sets, a rest timer, and history with volume and PRs.
+
+## Run it locally
+
+```bash
+npm install
+npm test
+npm run dev
+```
+
+Open [http://localhost:4327](http://localhost:4327). `npm run dev` serves the Next.js app on port 4327.
+
+`npm run build` writes a static site to `out/`. `output: 'export'` means there is no Node server in production. Serve the folder with any static host:
+
+```bash
+npx serve out
+```
+
+## What’s on the phone
+
+- **Start.** Resume an open workout, start an empty one, or start from a template. Templates can be created, edited, duplicated, and deleted.
+- **Workout.** Elapsed timer, previous performance beside each set, editable kg and reps, tick to complete. Add or remove sets and exercises while you train. Finish saves the session.
+- **Rest.** Ticking a set starts that exercise’s rest time. −15 / +15 / Skip. At zero: a beep (Web Audio), a full-screen banner, vibration where the browser supports it, and a notification if you turned that on.
+- **History.** Past workouts with date, duration, volume, best set, and PRs. Open a workout for every set. Calendar filters by day. Per-exercise history lives on the exercise page.
+- **Exercises.** Search, body part, category, A–Z index, custom exercises.
+- **Settings.** Sheet sync, beep, screen wake lock, JSON backup, reset.
+
+The first launch seeds three templates — Push Day, Pull Day, and Legs And Abs — plus November 2026 sessions so previous sets and PRs show up immediately. Delete them from History or Settings if you want a blank log.
+
+A PR is a completed set whose score beats every earlier session of that exercise. Loaded sets use the Epley estimate `kg × (1 + reps / 30)`. Bodyweight sets (0 kg) PR on reps. Volume is the sum of `kg × reps` for ticked sets.
+
+## Add it to an iPhone home screen
+
+1. Deploy the `out/` folder (see below) over HTTPS. Home-screen install needs a secure origin; `localhost` is the exception while you are developing.
+2. Open the site in Safari.
+3. Share → **Add to Home Screen**. Name it Reps.
+4. Open Reps from the icon, not from a Safari tab. That is the standalone window the manifest asks for.
+
+The manifest, icons, and service worker are included. After the first online visit, the service worker caches the shell so the log opens offline. The dev server does not register the service worker; test offline against `out/`.
+
+## iOS limits (honest)
+
+These are limits of Safari and home-screen web apps, not bugs you can turn off in Settings.
+
+- **No vibration.** `navigator.vibrate` is not implemented in iOS Safari, including installed home-screen apps. The app calls it when it exists (Android). On an iPhone the alert is the beep plus the on-screen “Rest finished” banner.
+- **The beep needs a tap first, and the ringer matters.** iOS will not play Web Audio until you have tapped the page (ticking a set counts). Later beeps play while the page stays open. If the hardware silent switch is on, or the volume is down, you will not hear it. The banner still appears.
+- **The timer is reliable with the screen on.** A screen Wake Lock is requested while a workout is open (Safari 16.4 and later, page visible). iOS releases it when you leave the app, lock the phone, or switch tabs. Background timers are throttled or paused. If the rest ends while the screen is off, the beep and banner run when you come back, if that end time has passed. They do not ring in your pocket.
+- **Notifications are optional and limited.** Turning on “Rest notification” asks permission. iOS only delivers web notifications from an installed home-screen app, and not in every case. Do not rely on them as the rest alarm.
+- **Wake Lock can fail** in Low Power Mode or if the page is not visible. The workout still runs; the phone may dim.
+
+## Google Sheet sync
+
+The sheet is optional. Without a URL, nothing leaves the phone.
+
+The web app URL is a password. Deploy it as **Anyone** so the phone can call it without a Google login. Anyone who has the URL can read and write the sheet. Set `SECRET` in the script and the same value in Settings if you want a second check. Do not commit the URL or put it in a shared backup carelessly — JSON export includes both.
+
+### 1. Create the sheet
+
+Create a Google Sheet. The name can be anything, for example `Reps`.
+
+### 2. Paste the script
+
+Extensions → **Apps Script**. Delete the placeholder, and paste the contents of [`apps-script/Code.gs`](apps-script/Code.gs). This has to be a container-bound script (opened from the sheet). A standalone script cannot see the spreadsheet.
+
+Leave `SECRET` as `""`, or set a private string.
+
+### 3. Create the tabs
+
+In the script editor, select `setup` and Run. Approve the permissions. This creates three tabs and a frozen header row, and deletes an empty `Sheet1`.
+
+### 4. Deploy the web app
+
+Deploy → **New deployment** → type **Web app**.
+
+- Execute as: **Me**
+- Who has access: **Anyone**
+
+Copy the URL that ends in `/exec`. “Anyone with a Google account” will not work: the phone does not send a Google login.
+
+After you edit the script, deploy a **new version**. The `/exec` URL stays the same only if you manage deployments and update that deployment to the new version.
+
+### 5. Paste the URL into Reps
+
+Settings → Apps Script web app URL → **Save and sync**.
+
+What happens:
+
+- On open, and when you tap Sync now, the phone pulls templates and custom exercises.
+- If the Templates tab has rows, they **replace** the templates on the phone. Matching names keep their id. Unchanged content keeps its “days ago” stamp.
+- If the Templates tab is empty, the phone uploads its templates instead of wiping them.
+- Saving a template on the phone uploads the whole Templates tab (last writer wins).
+- Finishing a workout appends one row per **completed** set. Pushing the same workout again replaces that `workout_id`, so retries do not duplicate rows.
+- The phone does not import workout rows. Editing the Workouts tab does not change the phone. Deleting a workout on the phone does not delete sheet rows that were already written.
+
+Unknown exercise names in a template become custom exercises (body part Full Body, category guessed from a trailing `(Barbell)` / `(Dumbbell)` / `(Machine)` / `(Cable)` and so on). Built-in library rows are not rewritten by the Exercises tab.
+
+### Sheet columns
+
+Do not rename the headers. An assistant can add, edit, and delete rows directly.
+
+**Templates** — one row per exercise in a template. `order` is 1-based. Rows for one `template_name` are one template. Delete all of its rows to delete it. Add rows with a new name to create one.
+
+| template_name | order | exercise | sets | reps | weight_kg | rest_s | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Push Day | 1 | Pec Deck (Machine) | 3 | 12 | 40 | 90 | |
+| Push Day | 2 | Bench Press (Barbell) | 4 | 6 | 70 | 180 | Pause on the chest. |
+
+**Workouts** — one row per completed set. `date` is the phone’s local time, `YYYY-MM-DD HH:mm`. `template_name` is the workout name (the template it started from, or whatever you renamed it to). `completed` is `TRUE`. `duration_min` is the whole session, repeated on every row. `set_no` is the set’s position in that exercise, starting at 1.
+
+| workout_id | date | template_name | exercise | set_no | kg | reps | completed | duration_min |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3f2a… | 2026-11-30 06:30 | Morning Workout | Incline Bench Press (Barbell) | 4 | 60 | 8 | TRUE | 121 |
+
+**Exercises** — custom exercises only.
+
+| name | body_part | category | is_custom |
+| --- | --- | --- | --- |
+| Landmine Press | Shoulders | Barbell | TRUE |
+
+`body_part` is one of: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Legs, Glutes, Calves, Core, Full Body, Cardio.
+
+`category` is one of: Barbell, Dumbbell, Machine, Cable, Smith, Kettlebell, Band, Bodyweight, Cardio, Other.
+
+### For an assistant editing the sheet
+
+Read **Workouts** for history. Group by `workout_id`. Best set and volume can be derived from `kg`, `reps`, and `set_no`. Write **Templates** to give him a new plan: one row per exercise, sequential `order`, exercise names that match the library when you can. The phone picks the new template up on the next open or Sync now. Do not expect edits to **Workouts** to change the phone.
+
+If you and the phone edit Templates at the same time, the last successful write wins. The phone uploads the full tab when you save a template, and replaces local templates when it pulls a non-empty tab.
+
+## JSON backup
+
+Settings → Export JSON downloads `reps-backup-YYYY-MM-DD.json` (version 1: exercises, templates, workouts, settings). Import replaces the log on that phone. The file contains the sheet URL and secret when those are set.
+
+## Deploy for free
+
+`npm run build` produces `out/`. Publish that directory.
+
+- **Netlify / Cloudflare Pages:** build command `npm run build`, publish directory `out`.
+- **Vercel:** the repo sets `output: 'export'`, so the deployment is static.
+- **GitHub Pages:** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds with `NEXT_PUBLIC_BASE_PATH=/reps-workout` and deploys `out/` with `actions/deploy-pages`. In the repo settings, set Pages → Build and deployment → Source to **GitHub Actions**. The site is then `https://<github-user>.github.io/reps-workout/`.
+
+That base path is applied to asset URLs, the manifest `start_url` and `scope` (`/reps-workout/`), icon paths, and the service worker (`/reps-workout/sw.js`, scope `/reps-workout/`). A manual build for another project-site name is:
+
+```bash
+NEXT_PUBLIC_BASE_PATH=/REPO_NAME npm run build
+```
+
+User sites and the hosts above should leave the base path unset. The `.nojekyll` file in `public/` is copied into `out/` so GitHub Pages does not drop files that start with an underscore.
+
+There is no login and no paid API. Google Sheets is the only optional external service, and the Apps Script web app is free.
+
+## Tests
+
+```bash
+npm test
+```
+
+Vitest covers volume, PRs, previous-set prefill, the seeded templates, rest adjustments, backup parsing, sheet row mapping, sync decisions, and IndexedDB seeding.

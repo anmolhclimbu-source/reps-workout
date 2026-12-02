@@ -9,7 +9,7 @@ import { NumField } from "@/components/num-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { moveItem, newId } from "@/lib/logic";
+import { moveItem, newId, repsLabel, repsLowerBound } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 import type { Template, TemplateExercise } from "@/lib/types";
 
@@ -126,7 +126,15 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
                   <NumField label="Sets" value={exercise.sets} onChange={(sets) => updateExercise(index, { sets: Math.max(1, Math.round(sets)) })} />
                 </Field>
                 <Field label="Reps">
-                  <NumField label="Reps" value={exercise.reps} onChange={(reps) => updateExercise(index, { reps: Math.max(0, Math.round(reps)) })} />
+                  <Input
+                    aria-label="Reps"
+                    value={repsLabel(exercise)}
+                    onChange={(event) => {
+                      const repsTarget = event.target.value;
+                      updateExercise(index, { repsTarget, reps: repsLowerBound(repsTarget) });
+                    }}
+                    className="h-11 rounded-lg border-0 bg-input px-1 text-center text-base font-semibold"
+                  />
                 </Field>
                 <Field label="kg">
                   <NumField label="Kilograms" decimal value={exercise.weightKg} onChange={(weightKg) => updateExercise(index, { weightKg })} />

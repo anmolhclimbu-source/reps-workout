@@ -1,5 +1,5 @@
 import { isAppsScriptUrl } from "./logic";
-import { applyRemoteExercises, applyRemoteTemplates, exercisesToRows, templatesToRows, workoutToRows } from "./sheet";
+import { applyRemoteExercises, applyRemoteTemplates, exercisesToRows, retainArchivedTemplates, templatesToRows, workoutToRows } from "./sheet";
 import type { Exercise, ExerciseRow, OutboxItem, Settings, Template, TemplateRow, Workout } from "./types";
 
 export interface PullBody {
@@ -156,6 +156,7 @@ export async function runSync(state: SyncState, io: SheetIo, now: number): Promi
   const pull = await io.get({ action: "pull", secret });
   let nextExercises = applyRemoteExercises(exercises, pull.exercises ?? []);
   const applied = applyRemoteTemplates(templates, pull.templates ?? [], nextExercises, now);
+  applied.templates = retainArchivedTemplates(templates, applied.templates);
   nextExercises = applied.exercises;
 
   if (applied.uploadTemplates && !pushedTemplates) {

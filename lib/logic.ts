@@ -54,7 +54,21 @@ export function defaultSettings(): Settings {
     notify: false,
     lastSyncAt: null,
     lastSyncError: null,
+    dataVersion: 0,
   };
+}
+
+/** First number in a target such as "8-10" or "10". */
+export function repsLowerBound(target: string): number {
+  const match = target.match(/\d+(\.\d+)?/);
+  if (!match) return 0;
+  const n = Math.round(Number(match[0]));
+  return Number.isFinite(n) ? n : 0;
+}
+
+export function repsLabel(exercise: { reps: number; repsTarget?: string }): string {
+  const text = exercise.repsTarget?.trim();
+  return text || String(exercise.reps);
 }
 
 export function workoutVolume(workout: Workout): number {
@@ -157,17 +171,21 @@ export function makeSets(
   targetReps: number,
   previous: { kg: number; reps: number }[] | null,
   ids: string[] = [],
+  options?: { lastSetToFailure?: boolean; repsTarget?: string },
 ): WorkoutSet[] {
   const n = Math.max(1, Math.round(count) || 1);
   const sets: WorkoutSet[] = [];
   for (let i = 0; i < n; i++) {
     const prev = previous?.[i];
-    sets.push({
+    const set: WorkoutSet = {
       id: ids[i] ?? newId(),
       kg: prev ? prev.kg : targetKg,
       reps: prev ? prev.reps : targetReps,
       completed: false,
-    });
+    };
+    if (options?.repsTarget) set.repsTarget = options.repsTarget;
+    if (options?.lastSetToFailure && i === n - 1) set.toFailure = true;
+    sets.push(set);
   }
   return sets;
 }
@@ -307,6 +325,11 @@ export function buildWorkoutFromTemplate(
         ex.weightKg,
         ex.reps,
         previousCompletedSets(ex.exerciseId, now, history),
+        [],
+        {
+          repsTarget: repsLabel(ex),
+          lastSetToFailure: ex.lastSetToFailure === true,
+        },
       ),
     })),
   };

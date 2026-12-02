@@ -186,16 +186,24 @@ export function WorkoutScreen() {
                       }))
                     }
                   />
-                  <NumField
-                    label={`Set ${setIndex + 1} reps`}
-                    value={set.reps}
-                    onChange={(reps) =>
-                      updateExercise(exerciseIndex, (entry) => ({
-                        ...entry,
-                        sets: entry.sets.map((row, j) => (j === setIndex ? { ...row, reps } : row)),
-                      }))
-                    }
-                  />
+                  <div>
+                    <NumField
+                      label={`Set ${setIndex + 1} reps`}
+                      value={set.reps}
+                      onChange={(reps) =>
+                        updateExercise(exerciseIndex, (entry) => ({
+                          ...entry,
+                          sets: entry.sets.map((row, j) => (j === setIndex ? { ...row, reps } : row)),
+                        }))
+                      }
+                    />
+                    {set.repsTarget || set.toFailure ? (
+                      <p className="mt-0.5 text-center text-[10px] leading-tight text-faint">
+                        {set.repsTarget ? `target ${set.repsTarget}` : ""}
+                        {set.toFailure ? `${set.repsTarget ? " · " : ""}to failure` : ""}
+                      </p>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     aria-label={set.completed ? `Mark set ${setIndex + 1} incomplete` : `Complete set ${setIndex + 1}`}

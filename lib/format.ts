@@ -63,6 +63,11 @@ export function formatRest(ms: number): string {
   return `${m}:${String(ss).padStart(2, "0")}`;
 }
 
+export function formatTime(ts: number): string {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export function formatDay(ts: number): string {
   const d = new Date(ts);
   return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;

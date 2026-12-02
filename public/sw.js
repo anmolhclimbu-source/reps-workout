@@ -1,6 +1,10 @@
 /* Reps service worker. The build replaces __BUILDID__. */
 const CACHE = "reps-__BUILDID__";
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

@@ -41,7 +41,12 @@ export interface TemplateExercise {
   id: string;
   exerciseId: string;
   sets: number;
+  /** Lower bound when repsTarget is a range such as "8-10". */
   reps: number;
+  /** What to aim for, including ranges. Falls back to `reps` when omitted. */
+  repsTarget?: string;
+  /** The last set of this exercise is taken to failure. */
+  lastSetToFailure?: boolean;
   weightKg: number;
   restS: number;
   notes: string;
@@ -54,6 +59,8 @@ export interface Template {
   createdAt: number;
   updatedAt: number;
   position: number;
+  /** Hidden from the start list. History that used it is kept. */
+  archived?: boolean;
 }
 
 export interface WorkoutSet {
@@ -61,6 +68,9 @@ export interface WorkoutSet {
   kg: number;
   reps: number;
   completed: boolean;
+  /** Target text from the template, such as "8-10". */
+  repsTarget?: string;
+  toFailure?: boolean;
 }
 
 export interface WorkoutExercise {
@@ -85,6 +95,8 @@ export interface Workout {
   templateId: string | null;
   startedAt: number;
   finishedAt: number | null;
+  /** Recorded when the workout is saved, in whole minutes. */
+  durationMin?: number;
   exercises: WorkoutExercise[];
   rest: RestState | null;
 }
@@ -97,6 +109,8 @@ export interface Settings {
   notify: boolean;
   lastSyncAt: number | null;
   lastSyncError: string | null;
+  /** Bumped by on-device migrations. Missing means 0 (the original seed). */
+  dataVersion: number;
 }
 
 export interface OutboxItem {
@@ -120,7 +134,7 @@ export interface TemplateRow {
   order: number;
   exercise: string;
   sets: number;
-  reps: number;
+  reps: number | string;
   weight_kg: number;
   rest_s: number;
   notes: string;
@@ -136,6 +150,8 @@ export interface WorkoutRow {
   reps: number;
   completed: "TRUE" | "FALSE";
   duration_min: number;
+  start_time: string;
+  end_time: string;
 }
 
 export interface ExerciseRow {

@@ -29,7 +29,7 @@ npx serve out
 - **Exercises.** Search, body part, category, A–Z index, custom exercises.
 - **Settings.** Sheet sync, beep, screen wake lock, JSON backup, reset.
 
-The first launch seeds three templates — Push Day, Pull Day, and Legs And Abs — plus November 2026 sessions so previous sets and PRs show up immediately. Delete them from History or Settings if you want a blank log.
+The first launch, and the next open of an existing install, keeps every past workout and archives Push Day, Pull Day, and Legs And Abs. The current plan is Upper Full, Lower Full, Upper Short, and Lower Short. Rep targets can be a range such as 8–10. The last set of each of those exercises is to failure. A few coach names map onto lifts already in the library (Lat Pulldown, Seated Cable Row, Cable Lateral Raise, Face Pull, Leg Press, Leg Extension, Hip Adductor) so the previous session still shows. Incline Smith Press and Seated Leg Curl are added. Archived templates stay on the phone under Archived on the Start screen.
 
 A PR is a completed set whose score beats every earlier session of that exercise. Loaded sets use the Epley estimate `kg × (1 + reps / 30)`. Bodyweight sets (0 kg) PR on reps. Volume is the sum of `kg × reps` for ticked sets.
 
@@ -109,11 +109,11 @@ Do not rename the headers. An assistant can add, edit, and delete rows directly.
 | Push Day | 1 | Pec Deck (Machine) | 3 | 12 | 40 | 90 | |
 | Push Day | 2 | Bench Press (Barbell) | 4 | 6 | 70 | 180 | Pause on the chest. |
 
-**Workouts** — one row per completed set. `date` is the phone’s local time, `YYYY-MM-DD HH:mm`. `template_name` is the workout name (the template it started from, or whatever you renamed it to). `completed` is `TRUE`. `duration_min` is the whole session, repeated on every row. `set_no` is the set’s position in that exercise, starting at 1.
+**Workouts** — one row per completed set. `date` and `start_time` are the phone’s local start, `YYYY-MM-DD HH:mm`. `end_time` is the local finish. `template_name` is the workout name (the template it started from, or whatever you renamed it to). `completed` is `TRUE`. `duration_min` is the whole session, repeated on every row. `set_no` is the set’s position in that exercise, starting at 1. `reps` on **Templates** may be a range such as `8-10`. If the Workouts tab already exists, the next sync adds `start_time` and `end_time` at the end and leaves the older columns where they are. Re-deploy the Apps Script web app after pasting the updated `Code.gs`.
 
-| workout_id | date | template_name | exercise | set_no | kg | reps | completed | duration_min |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3f2a… | 2026-11-30 06:30 | Morning Workout | Incline Bench Press (Barbell) | 4 | 60 | 8 | TRUE | 121 |
+| workout_id | date | template_name | exercise | set_no | kg | reps | completed | duration_min | start_time | end_time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3f2a… | 2026-11-30 06:30 | Morning Workout | Incline Bench Press (Barbell) | 4 | 60 | 8 | TRUE | 121 | 2026-11-30 06:30 | 2026-11-30 08:31 |
 
 **Exercises** — custom exercises only.
 

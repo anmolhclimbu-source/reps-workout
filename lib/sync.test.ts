@@ -40,9 +40,14 @@ describe("runSync", () => {
       fake.sheet,
       100,
     );
-    expect(result.templates.map((t) => t.name)).toEqual(["Push Day", "Pull Day", "Legs And Abs"]);
+    expect(result.templates.filter((t) => !t.archived).map((t) => t.name)).toEqual([
+      "Upper Full",
+      "Lower Full",
+      "Upper Short",
+      "Lower Short",
+    ]);
     const upload = fake.posts.find((p) => p.action === "pushTemplates") as { rows: TemplateRow[] };
-    expect(upload.rows[0]!.template_name).toBe("Push Day");
+    expect(upload.rows[0]!.template_name).toBe("Upper Full");
     expect(result.message).toMatch(/uploaded/i);
   });
 
@@ -77,7 +82,8 @@ describe("runSync", () => {
       fake.sheet,
       200,
     );
-    expect(result.templates.map((t) => t.name)).toEqual(["Arms"]);
+    expect(result.templates.filter((t) => !t.archived).map((t) => t.name)).toEqual(["Arms"]);
+    expect(result.templates.filter((t) => t.archived)).toHaveLength(3);
     expect(result.clearOutboxIds).toEqual(["workout:wo-2026-11-26"]);
     const pushed = fake.posts.find((p) => p.action === "pushWorkout") as { secret: string; rows: { exercise: string }[] };
     expect(pushed.secret).toBe("s3cret");

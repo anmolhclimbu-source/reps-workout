@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { DATA_VERSION } from "./coach";
+import { buildWorkoutFromTemplate, defaultSettings } from "./logic";
+import { migrateAppState } from "./migrate";
+import { buildSeed } from "./seed";
+import { localTs } from "./format";
+import type { OutboxItem } from "./types";
+
+const NOW = localTs(2026, 12, 2, 18, 0);
+
+describe("coach template migration", () => {
+  it("archives the original three plans, adds the four coach templates, and keeps workouts", () => {
+    const seed = buildSeed();
+    const original = {
+      exercises: seed.exercises.filter((e) => e.name !== "Incline Smith Press" && e.name !== "Seated Leg Curl"),
+      templates: seed.templates
+        .filter((t) => !t.name.startsWith("Upper") && !t.name.startsWith("Lower"))
+        .map((t) => ({ ...t, archived: false })),
+      workouts: seed.workouts.map((w) => ({ ...w, durationMin: undefined })),
+      settings: { ...defaultSettings(), dataVersion: 0 },
+      outbox: [] as OutboxItem[],
+    };
+    const workoutIds = original.workouts.map((w) => w.id);
+
+    const first = migrateAppState(original, NOW);
+    expect(first.changed).toBe(true);
+    expect(first.state.settings.dataVersion).toBe(DATA_VERSION);
+    expect(first.state.templates.filter((t) => t.archived).map((t) => t.name).sort()).toEqual([
+      "Legs And Abs",
+      "Pull Day",
+      "Push Day",
+    ]);
+    const active = first.state.templates.filter((t) => !t.archived).map((t) => t.name);
+    expect(active).toEqual(["Upper Full", "Lower Full", "Upper Short", "Lower Short"]);
+    expect(first.state.exercises.some((e) => e.name === "Incline Smith Press")).toBe(true);
+    expect(first.state.exercises.some((e) => e.name === "Seated Leg Curl")).toBe(true);
+    expect(first.state.workouts.map((w) => w.id)).toEqual(workoutIds);
+    expect(first.state.workouts.every((w) => w.finishedAt == null || typeof w.durationMin === "number")).toBe(true);
+    expect(first.state.outbox.some((item) => item.id === "templates")).toBe(true);
+
+    const upper = first.state.templates.find((t) => t.name === "Upper Full")!;
+    const press = upper.exercises[0]!;
+    expect(first.state.exercises.find((e) => e.id === press.exerciseId)?.name).toBe("Incline Smith Press");
+    expect(press.repsTarget).toBe("8-10");
+    expect(press.lastSetToFailure).toBe(true);
+    expect(press.notes).toMatch(/Last set to failure/);
+    const pulldown = upper.exercises[1]!;
+    expect(first.state.exercises.find((e) => e.id === pulldown.exerciseId)?.name).toBe("Lat Pulldown (Cable)");
+
+    const started = buildWorkoutFromTemplate(upper, first.state.workouts, NOW, "live");
+    expect(started.startedAt).toBe(NOW);
+    expect(started.finishedAt).toBeNull();
+    const sets = started.exercises[0]!.sets;
+    expect(sets).toHaveLength(4);
+    expect(sets.filter((set) => set.toFailure).map((set) => sets.indexOf(set))).toEqual([3]);
+    expect(sets.every((set) => set.repsTarget === "8-10")).toBe(true);
+
+    const again = migrateAppState(first.state, NOW + 1000);
+    expect(again.changed).toBe(false);
+    expect(again.state.templates.filter((t) => t.name === "Upper Full")).toHaveLength(1);
+  });
+});

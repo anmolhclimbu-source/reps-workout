@@ -1,3 +1,4 @@
+import { buildCoachTemplates } from "./coach";
 import { localTs } from "./format";
 import { slugId } from "./logic";
 import type { BodyPart, Category, Exercise, Template, TemplateExercise, Workout, WorkoutExercise } from "./types";
@@ -54,6 +55,7 @@ const LIBRARY: LibRow[] = [
   ["Hip Adductor (Machine)", "Legs", "Machine"],
   ["Hip Thrust (Barbell)", "Glutes", "Barbell"],
   ["Incline Bench Press (Barbell)", "Chest", "Barbell"],
+  ["Incline Smith Press", "Chest", "Smith"],
   ["Incline Bench Press (Dumbbell)", "Chest", "Dumbbell"],
   ["Incline Curl (Dumbbell)", "Biceps", "Dumbbell"],
   ["Inverted Row", "Back", "Bodyweight"],
@@ -86,6 +88,7 @@ const LIBRARY: LibRow[] = [
   ["Row (Machine)", "Back", "Machine"],
   ["Russian Twist", "Core", "Bodyweight"],
   ["Seated Calf Raise (Machine)", "Calves", "Machine"],
+  ["Seated Leg Curl", "Legs", "Machine"],
   ["Seated Row (Cable)", "Back", "Cable"],
   ["Shoulder Press (Dumbbell)", "Shoulders", "Dumbbell"],
   ["Shoulder Press (Machine)", "Shoulders", "Machine"],
@@ -189,7 +192,8 @@ export function buildSeed(): { exercises: Exercise[]; templates: Template[]; wor
       name: "Push Day",
       createdAt: localTs(2026, 11, 1, 9, 0),
       updatedAt: localTs(2026, 11, 12, 10, 0),
-      position: 0,
+      position: 10,
+      archived: true,
       exercises: plans([
         { name: "Pec Deck (Machine)", sets: 3, reps: 12, kg: 40, rest: 90 },
         { name: "Bench Press (Barbell)", sets: 4, reps: 6, kg: 70, rest: 180, notes: "Set up tight. Pause on the chest." },
@@ -205,7 +209,8 @@ export function buildSeed(): { exercises: Exercise[]; templates: Template[]; wor
       name: "Pull Day",
       createdAt: localTs(2026, 11, 1, 9, 0),
       updatedAt: localTs(2026, 11, 13, 10, 0),
-      position: 1,
+      position: 11,
+      archived: true,
       exercises: plans([
         { name: "Bent Over Row (Barbell)", sets: 4, reps: 8, kg: 60, rest: 150 },
         { name: "Lat Pulldown (Cable)", sets: 3, reps: 10, kg: 54, rest: 90 },
@@ -221,7 +226,8 @@ export function buildSeed(): { exercises: Exercise[]; templates: Template[]; wor
       name: "Legs And Abs",
       createdAt: localTs(2026, 11, 1, 9, 0),
       updatedAt: localTs(2026, 11, 15, 10, 0),
-      position: 2,
+      position: 12,
+      archived: true,
       exercises: plans([
         { name: "Squat (Barbell)", sets: 4, reps: 5, kg: 100, rest: 180, notes: "Brace. Full depth." },
         { name: "Hanging Leg Raise", sets: 3, reps: 12, kg: 0, rest: 60 },
@@ -243,6 +249,15 @@ export function buildSeed(): { exercises: Exercise[]; templates: Template[]; wor
       id: `${template.id}-e${index}`,
     }));
   }
+
+  const byName = new Map(exercises.map((exercise) => [exercise.name, exercise.id]));
+  templates.push(
+    ...buildCoachTemplates((name) => {
+      const id = byName.get(name);
+      if (!id) throw new Error(`Seed is missing ${name}`);
+      return id;
+    }, localTs(2026, 12, 2, 17, 0)),
+  );
 
   const workouts: Workout[] = [
     session({

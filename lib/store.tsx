@@ -19,6 +19,7 @@ import {
   completedSetCount,
   defaultSettings,
   duplicateTemplate as copyTemplate,
+  durationMinutes,
   exerciseNameTaken,
   isAppsScriptUrl,
   newId,
@@ -225,7 +226,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       async finishWorkout(id: string) {
         const workout = dataRef.current.workouts.find((w) => w.id === id);
         if (!workout) throw new Error("Workout not found.");
-        const finished: Workout = { ...workout, finishedAt: Date.now(), rest: null };
+        const finishedAt = Date.now();
+        const finished: Workout = {
+          ...workout,
+          finishedAt,
+          rest: null,
+          durationMin: durationMinutes(workout.startedAt, finishedAt),
+        };
         await saveWorkout(finished);
         if (dataRef.current.settings.sheetUrl && completedSetCount(finished) > 0) {
           await enqueue({ id: `workout:${id}`, kind: "workout", workoutId: id, createdAt: Date.now() });

@@ -21,10 +21,12 @@ export function StartScreen() {
   const [pending, setPending] = useState<null | { kind: "empty" } | { kind: "template"; id: string }>(null);
   const [removeId, setRemoveId] = useState<string | null>(null);
   const active = activeWorkout(workouts);
+  const [showArchived, setShowArchived] = useState(false);
+  const archived = templates.filter((template) => template.archived).slice().sort((a, b) => a.name.localeCompare(b.name));
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const ordered = templates.slice().sort((a, b) => a.position - b.position);
+    const ordered = templates.filter((template) => !template.archived).slice().sort((a, b) => a.position - b.position);
     if (!q) return ordered;
     return ordered.filter((template) => {
       if (template.name.toLowerCase().includes(q)) return true;
@@ -170,6 +172,28 @@ export function StartScreen() {
             })}
           </div>
         )}
+        {archived.length > 0 ? (
+          <div className="mt-5">
+            <button type="button" className="text-sm font-semibold text-faint" onClick={() => setShowArchived((open) => !open)}>
+              {showArchived ? "Hide archived" : `Archived (${archived.length})`}
+            </button>
+            {showArchived ? (
+              <div className="mt-3 grid gap-2">
+                {archived.map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    className="rounded-xl border border-border bg-card px-3 py-3 text-left"
+                    onClick={() => begin({ kind: "template", id: template.id })}
+                  >
+                    <span className="font-semibold">{template.name}</span>
+                    <span className="mt-1 block text-xs text-faint">Kept for history. Not in the current plan.</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <ConfirmDialog

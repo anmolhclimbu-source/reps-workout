@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyRemoteExercises, applyRemoteTemplates, exercisesToRows, templatesToRows, workoutToRows } from "./sheet";
+import { formatSheetDate } from "./format";
+import { applyRemoteExercises, applyRemoteTemplates, exercisesToRows, mergeHeaders, retainArchivedTemplates, templatesToRows, workoutToRows } from "./sheet";
 import { buildSeed } from "./seed";
 import type { Exercise, Template } from "./types";
 
@@ -8,13 +9,14 @@ const nameOf = (id: string) => seed.exercises.find((e) => e.id === id)?.name ?? 
 
 describe("sheet rows", () => {
   it("writes template exercises in order with the documented columns", () => {
-    const rows = templatesToRows(seed.templates, nameOf);
+    const pushTemplate = seed.templates.find((t) => t.name === "Push Day")!;
+    const rows = templatesToRows([{ ...pushTemplate, archived: false }, ...seed.templates.filter((t) => !t.archived)], nameOf);
     const push = rows.filter((r) => r.template_name === "Push Day");
     expect(push.map((r) => r.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(push[0]).toMatchObject({
       exercise: "Pec Deck (Machine)",
       sets: 3,
-      reps: 12,
+      reps: "12",
       weight_kg: 40,
       rest_s: 90,
     });
@@ -36,9 +38,11 @@ describe("sheet rows", () => {
       template_name: "Morning Workout",
       duration_min: 121,
       date: "2026-11-30 06:30",
+      start_time: "2026-11-30 06:30",
+      end_time: formatSheetDate(workout.finishedAt!),
     });
     expect(Object.keys(rows[0]!).sort()).toEqual(
-      ["completed", "date", "duration_min", "exercise", "kg", "reps", "set_no", "template_name", "workout_id"].sort(),
+      ["completed", "date", "duration_min", "end_time", "exercise", "kg", "reps", "set_no", "start_time", "template_name", "workout_id"].sort(),
     );
   });
 
@@ -49,7 +53,7 @@ describe("sheet rows", () => {
   });
 
   it("replaces templates from the sheet, keeps the id when the name matches, and preserves updatedAt if nothing changed", () => {
-    const rows = templatesToRows(seed.templates, nameOf);
+    const rows = templatesToRows(seed.templates.map((t) => ({ ...t, archived: false })), nameOf);
     const applied = applyRemoteTemplates(seed.templates, rows, seed.exercises, 9_999);
     const push = applied.templates.find((t) => t.name === "Push Day")!;
     expect(push.id).toBe("tpl-push");
@@ -59,7 +63,7 @@ describe("sheet rows", () => {
   });
 
   it("bumps updatedAt and creates a custom exercise when the assistant edits a row", () => {
-    const rows = templatesToRows([seed.templates[0]!], nameOf);
+    const rows = templatesToRows([{ ...seed.templates[0]!, archived: false }], nameOf);
     rows[0] = { ...rows[0]!, weight_kg: 42.5 };
     rows.push({
       template_name: "Push Day",
@@ -122,5 +126,21 @@ describe("sheet rows", () => {
     ]);
     const template: Template = applied.templates[0]!;
     expect(templatesToRows([template], (id) => nameOf(id))[0]!.exercise).toBe("Bicep Curl (Barbell)");
+  });
+
+  it("appends new workout columns without reordering existing headers", () => {
+    expect(mergeHeaders(["workout_id", "date", "kg"], ["workout_id", "date", "kg", "start_time", "end_time"])).toEqual([
+      "workout_id",
+      "date",
+      "kg",
+      "start_time",
+      "end_time",
+    ]);
+  });
+
+  it("keeps archived templates when a pull replaces the active list", () => {
+    const kept = retainArchivedTemplates(seed.templates, seed.templates.filter((t) => !t.archived));
+    expect(kept.filter((t) => t.archived).map((t) => t.name).sort()).toEqual(["Legs And Abs", "Pull Day", "Push Day"]);
+    expect(kept.filter((t) => !t.archived)).toHaveLength(4);
   });
 });

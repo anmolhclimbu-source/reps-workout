@@ -19,7 +19,7 @@
 var SECRET = "";
 
 var TEMPLATE_HEADERS = ["template_name", "order", "exercise", "sets", "reps", "weight_kg", "rest_s", "notes"];
-var WORKOUT_HEADERS = ["workout_id", "date", "template_name", "exercise", "set_no", "kg", "reps", "completed", "duration_min"];
+var WORKOUT_HEADERS = ["workout_id", "date", "template_name", "exercise", "set_no", "kg", "reps", "completed", "duration_min", "start_time", "end_time"];
 var EXERCISE_HEADERS = ["name", "body_part", "category", "is_custom"];
 
 function setup() {
@@ -96,31 +96,52 @@ function ss_() {
   return ss;
 }
 
+function currentHeaders_(sh) {
+  var width = Math.max(sh.getLastColumn(), 1);
+  var first = sh.getRange(1, 1, 1, width).getValues()[0];
+  var headers = [];
+  for (var i = 0; i < first.length; i++) {
+    var name = String(first[i] == null ? "" : first[i]).trim();
+    if (!name) break;
+    headers.push(name);
+  }
+  return headers;
+}
+
+/** Append any missing headers. Never reorder columns that already have data. */
+function mergeHeaders_(existing, wanted) {
+  var current = (existing || []).map(function (header) { return String(header).trim(); }).filter(Boolean);
+  if (!current.length) return wanted.slice();
+  var missing = wanted.filter(function (header) { return current.indexOf(header) === -1; });
+  return current.concat(missing);
+}
+
 function ensureSheet_(name, headers) {
   var ss = ss_();
   var sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
-  var width = Math.max(sh.getLastColumn(), headers.length);
-  var first = sh.getRange(1, 1, 1, headers.length).getValues()[0];
-  var same = headers.every(function (header, index) { return first[index] === header; });
-  if (!same) sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  var merged = mergeHeaders_(currentHeaders_(sh), headers);
+  var current = currentHeaders_(sh);
+  if (merged.join("|") !== current.join("|")) {
+    sh.getRange(1, 1, 1, merged.length).setValues([merged]);
+  }
   sh.setFrozenRows(1);
-  sh.getRange(1, 1, 1, headers.length).setFontWeight("bold");
-  sh.getRange(1, 1, Math.max(sh.getMaxRows(), 2), headers.length).setNumberFormat("@");
+  sh.getRange(1, 1, 1, merged.length).setFontWeight("bold");
   return sh;
 }
 
 function readObjects_(name, headers) {
   var sh = ensureSheet_(name, headers);
+  var headersOnSheet = currentHeaders_(sh);
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var values = sh.getRange(2, 1, last - 1, headers.length).getValues();
+  var values = sh.getRange(2, 1, last - 1, headersOnSheet.length).getValues();
   var rows = [];
   values.forEach(function (row) {
     var blank = row.every(function (cell) { return String(cell == null ? "" : cell).trim() === ""; });
     if (blank) return;
     var obj = {};
-    headers.forEach(function (header, index) { obj[header] = cellToJson_(row[index]); });
+    headersOnSheet.forEach(function (header, index) { obj[header] = cellToJson_(row[index]); });
     rows.push(obj);
   });
   return rows;
@@ -137,16 +158,17 @@ function cellToJson_(value) {
 
 function writeAll_(name, headers, rows) {
   var sh = ensureSheet_(name, headers);
+  var headersOnSheet = currentHeaders_(sh);
   var last = sh.getLastRow();
-  if (last > 1) sh.getRange(2, 1, last - 1, headers.length).clearContent();
+  if (last > 1) sh.getRange(2, 1, last - 1, headersOnSheet.length).clearContent();
   if (!rows || !rows.length) return { ok: true, count: 0 };
   var values = rows.map(function (row) {
-    return headers.map(function (header) {
+    return headersOnSheet.map(function (header) {
       var value = row[header];
       return value == null ? "" : value;
     });
   });
-  sh.getRange(2, 1, values.length, headers.length).setValues(values);
+  sh.getRange(2, 1, values.length, headersOnSheet.length).setValues(values);
   return { ok: true, count: values.length };
 }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Trophy } from "lucide-react";
-import { formatDay, formatDurationMs, formatSet, formatVolume } from "@/lib/format";
+import { formatDay, formatDurationMs, formatSet, formatTime, formatVolume } from "@/lib/format";
 import { bestSet, completedSetCount, prExerciseIds, workoutVolume } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 
@@ -35,7 +35,10 @@ export function HistoryDetailScreen() {
         <ChevronLeft className="size-5" /> History
       </Link>
       <h1 className="mt-3 text-[32px] leading-none font-bold tracking-tight">{workout.name}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{formatDay(workout.startedAt)}</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {formatDay(workout.startedAt)} · {formatTime(workout.startedAt)}–{formatTime(workout.finishedAt)}
+        {typeof workout.durationMin === "number" ? ` · ${workout.durationMin} min` : ""}
+      </p>
       <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-3 text-center">
         <div>
           <dt className="text-xs text-faint">Duration</dt>

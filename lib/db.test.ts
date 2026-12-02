@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { deleteWorkout, loadState, putWorkout, replaceAll, resetDbForTests, useTestDatabase } from "./db";
+import { DATA_VERSION } from "./coach";
 import { defaultSettings } from "./logic";
 import { buildSeed } from "./seed";
 
@@ -15,7 +16,14 @@ describe("indexedDB", () => {
   it("seeds the library, three templates and history on an empty phone", async () => {
     const state = await loadState();
     expect(state.exercises.length).toBeGreaterThan(80);
-    expect(state.templates.map((t) => t.name)).toEqual(["Push Day", "Pull Day", "Legs And Abs"]);
+    const active = state.templates.filter((t) => !t.archived).sort((a, b) => a.position - b.position);
+    expect(active.map((t) => t.name)).toEqual(["Upper Full", "Lower Full", "Upper Short", "Lower Short"]);
+    expect(state.templates.filter((t) => t.archived).map((t) => t.name).sort()).toEqual([
+      "Legs And Abs",
+      "Pull Day",
+      "Push Day",
+    ]);
+    expect(state.settings.dataVersion).toBe(1);
     expect(state.workouts.some((w) => w.id === "wo-2026-11-30")).toBe(true);
     const again = await loadState();
     expect(again.workouts).toHaveLength(state.workouts.length);
@@ -44,7 +52,7 @@ describe("indexedDB", () => {
       exercises: seed.exercises.slice(0, 2),
       templates: [],
       workouts: [],
-      settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec" },
+      settings: { ...defaultSettings(), dataVersion: DATA_VERSION, sheetUrl: "https://script.google.com/macros/s/abc/exec" },
     });
     const state = await loadState();
     expect(state.exercises).toHaveLength(2);

@@ -1,5 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { DATA_VERSION } from "./coach";
 import { defaultSettings } from "./logic";
+import { migrateAppState } from "./migrate";
 import { buildSeed } from "./seed";
 import type { BackupFile, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
 
@@ -71,9 +73,10 @@ export async function loadState(): Promise<AppState> {
     for (const exercise of seed.exercises) await tx.objectStore("exercises").put(exercise);
     for (const template of seed.templates) await tx.objectStore("templates").put(template);
     for (const workout of seed.workouts) await tx.objectStore("workouts").put(workout);
-    await tx.objectStore("settings").put({ ...defaultSettings(), id: "app" });
+    const settings = { ...defaultSettings(), dataVersion: DATA_VERSION, id: "app" as const };
+    await tx.objectStore("settings").put(settings);
     await tx.done;
-    return { ...seed, settings: defaultSettings(), outbox: [] };
+    return { ...seed, settings, outbox: [] };
   }
   const [templates, workouts, settingsRow, outbox] = await Promise.all([
     db.getAll("templates"),
@@ -81,13 +84,25 @@ export async function loadState(): Promise<AppState> {
     db.get("settings", "app"),
     db.getAll("outbox"),
   ]);
-  return {
+  const loaded: AppState = {
     exercises,
     templates,
     workouts,
     settings: settingsFrom(settingsRow),
     outbox,
   };
+  const migrated = migrateAppState(loaded, Date.now());
+  if (!migrated.changed) return loaded;
+  const tx = db.transaction(["exercises", "templates", "workouts", "settings", "outbox"], "readwrite");
+  await tx.objectStore("exercises").clear();
+  await tx.objectStore("templates").clear();
+  for (const exercise of migrated.state.exercises) await tx.objectStore("exercises").put(exercise);
+  for (const template of migrated.state.templates) await tx.objectStore("templates").put(template);
+  for (const workout of migrated.state.workouts) await tx.objectStore("workouts").put(workout);
+  await tx.objectStore("settings").put({ ...migrated.state.settings, id: "app" });
+  for (const item of migrated.state.outbox) await tx.objectStore("outbox").put(item);
+  await tx.done;
+  return migrated.state;
 }
 
 export async function putWorkout(workout: Workout): Promise<void> {

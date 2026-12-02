@@ -5,6 +5,8 @@ import {
   isBodyPart,
   isCategory,
   newId,
+  repsLabel,
+  repsLowerBound,
   slugId,
 } from "./logic";
 import type { BodyPart, Category, Exercise, ExerciseRow, Template, TemplateRow, Workout, WorkoutRow } from "./types";
@@ -14,8 +16,27 @@ function num(value: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+export function mergeHeaders(existing: string[], wanted: string[]): string[] {
+  const current = existing.map((header) => header.trim()).filter(Boolean);
+  if (current.length === 0) return wanted.slice();
+  const missing = wanted.filter((header) => !current.includes(header));
+  return [...current, ...missing];
+}
+
+/** Archived plans stay on the phone when a sheet pull replaces the active list. */
+export function retainArchivedTemplates(local: Template[], pulled: Template[]): Template[] {
+  const names = new Set(pulled.map((template) => template.name.trim().toLowerCase()));
+  const archived = local.filter(
+    (template) => template.archived && !names.has(template.name.trim().toLowerCase()),
+  );
+  return [...pulled, ...archived];
+}
+
 export function templatesToRows(templates: Template[], nameOf: (id: string) => string): TemplateRow[] {
-  const sorted = templates.slice().sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+  const sorted = templates
+    .filter((template) => !template.archived)
+    .slice()
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
   const rows: TemplateRow[] = [];
   for (const template of sorted) {
     template.exercises.forEach((ex, index) => {
@@ -24,7 +45,7 @@ export function templatesToRows(templates: Template[], nameOf: (id: string) => s
         order: index + 1,
         exercise: nameOf(ex.exerciseId) || "Unknown exercise",
         sets: ex.sets,
-        reps: ex.reps,
+        reps: repsLabel(ex),
         weight_kg: ex.weightKg,
         rest_s: ex.restS,
         notes: ex.notes ?? "",
@@ -37,7 +58,8 @@ export function templatesToRows(templates: Template[], nameOf: (id: string) => s
 /** One row per completed set. Incomplete sets stay on the phone. */
 export function workoutToRows(workout: Workout, nameOf: (id: string) => string): WorkoutRow[] {
   if (workout.finishedAt == null) return [];
-  const duration = durationMinutes(workout.startedAt, workout.finishedAt);
+  const finishedAt = workout.finishedAt;
+  const duration = durationMinutes(workout.startedAt, finishedAt);
   const date = formatSheetDate(workout.startedAt);
   const rows: WorkoutRow[] = [];
   for (const ex of workout.exercises) {
@@ -52,7 +74,9 @@ export function workoutToRows(workout: Workout, nameOf: (id: string) => string):
         kg: set.kg,
         reps: set.reps,
         completed: "TRUE",
-        duration_min: duration,
+        duration_min: workout.durationMin ?? duration,
+        start_time: date,
+        end_time: formatSheetDate(finishedAt),
       });
     });
   }
@@ -81,7 +105,7 @@ function sameTemplate(template: Template, rows: TemplateRow[], nameOf: (id: stri
     return (
       nameOf(ex.exerciseId).trim().toLowerCase() === String(row.exercise ?? "").trim().toLowerCase() &&
       ex.sets === Math.max(1, Math.round(num(row.sets, 3))) &&
-      ex.reps === Math.max(0, Math.round(num(row.reps, 8))) &&
+      repsLabel(ex) === String(row.reps ?? "").trim() &&
       Math.abs(ex.weightKg - Math.max(0, num(row.weight_kg, 0))) < 0.001 &&
       ex.restS === Math.max(0, Math.round(num(row.rest_s, 90))) &&
       (ex.notes ?? "").trim() === String(row.notes ?? "").trim()
@@ -163,7 +187,9 @@ export function applyRemoteTemplates(
         id: newId(),
         exerciseId: resolve(String(row.exercise)),
         sets: Math.max(1, Math.round(num(row.sets, 3))),
-        reps: Math.max(0, Math.round(num(row.reps, 8))),
+        reps: Math.max(0, repsLowerBound(String(row.reps ?? ""))),
+        repsTarget: String(row.reps ?? "").trim(),
+        lastSetToFailure: /last set to failure/i.test(String(row.notes ?? "")),
         weightKg: Math.max(0, num(row.weight_kg, 0)),
         restS: Math.max(0, Math.round(num(row.rest_s, 90))),
         notes: String(row.notes ?? ""),

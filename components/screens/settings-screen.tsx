@@ -8,6 +8,8 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ensureNotifyPermission } from "@/lib/audio";
 import { formatDay } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { checkForAppUpdate } from "@/lib/updates";
+import { APP_VERSION } from "@/lib/version";
 import { cn } from "cn";
 
 export function SettingsScreen() {
@@ -19,6 +21,8 @@ export function SettingsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | "reset" | "workouts" | "import">(null);
   const [pendingImport, setPendingImport] = useState<string | null>(null);
+  const [updateNote, setUpdateNote] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   async function saveConnection() {
     setError(null);
@@ -34,9 +38,29 @@ export function SettingsScreen() {
   }
 
   return (
-    <div className="min-h-dvh px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(8rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-dvh px-4 screen-top pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <div className="h-10" />
       <h1 className="text-[34px] leading-none font-bold tracking-tight">Settings</h1>
+      <p className="mt-2 text-sm font-semibold text-faint">Version {APP_VERSION}</p>
+      <Button
+        variant="outline"
+        className="mt-3 h-11"
+        disabled={checkingUpdate}
+        onClick={() => {
+          setCheckingUpdate(true);
+          setUpdateNote(null);
+          void checkForAppUpdate()
+            .then((result) => {
+              if (result === "updated") setUpdateNote("Update found. Reloading…");
+              else if (result === "unsupported") setUpdateNote("Open Reps from the home screen to check for an update.");
+              else setUpdateNote("This is the latest version.");
+            })
+            .finally(() => setCheckingUpdate(false));
+        }}
+      >
+        {checkingUpdate ? "Checking…" : "Check for update"}
+      </Button>
+      {updateNote ? <p className="mt-2 text-sm text-muted-foreground">{updateNote}</p> : null}
       <p className="mt-2 text-sm leading-6 text-faint">
         Units are kilograms. Everything is stored in IndexedDB on this phone. The sheet is optional.
       </p>

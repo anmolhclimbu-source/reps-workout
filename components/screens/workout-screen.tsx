@@ -110,7 +110,7 @@ export function WorkoutScreen() {
 
   return (
     <div className="min-h-dvh px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 -mx-4 mb-2 bg-background/95 px-4 pt-[max(0.4rem,env(safe-area-inset-top))] pb-2 backdrop-blur">
+      <header className="screen-top sticky top-0 z-20 -mx-4 mb-2 bg-background px-4 pb-2">
         <div className="flex items-center gap-1">
           <Link href="/" aria-label="Back" className="grid size-10 place-items-center text-gym">
             <ChevronLeft className="size-7" />
@@ -245,7 +245,7 @@ export function WorkoutScreen() {
       {picker ? (
         <div className="fixed inset-0 z-40 bg-black/60">
           <div className="mx-auto flex h-full max-w-[480px] flex-col bg-background">
-            <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <div className="flex items-center justify-between px-4 screen-top">
               <h2 className="text-2xl font-bold">Add Exercise</h2>
               <button type="button" className="font-semibold text-gym" onClick={() => setPicker(false)}>
                 Close

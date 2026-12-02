@@ -45,7 +45,7 @@ export function StartScreen() {
   }
 
   return (
-    <div className="min-h-dvh px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(8rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-dvh px-4 screen-top pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <div className="flex h-10 items-center justify-end">
         <button
           type="button"

@@ -62,7 +62,7 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
   }
 
   return (
-    <div className="min-h-dvh px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-28">
+    <div className="min-h-dvh px-4 screen-top pb-28">
       <div className="flex items-center justify-between">
         <Link href="/" className="inline-flex items-center gap-1 text-gym">
           <ChevronLeft className="size-5" /> Back
@@ -161,7 +161,7 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
       {picker ? (
         <div className="fixed inset-0 z-40 bg-black/60">
           <div className="mx-auto flex h-full max-w-[480px] flex-col bg-background">
-            <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <div className="flex items-center justify-between px-4 screen-top">
               <h2 className="text-2xl font-bold">Add Exercise</h2>
               <button type="button" className="font-semibold text-gym" onClick={() => setPicker(false)}>
                 Close

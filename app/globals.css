@@ -126,9 +126,10 @@
     background: #1a212c;
   }
   body {
-    @apply bg-deep text-foreground antialiased;
+    @apply bg-deep text-foreground;
     min-height: 100%;
     font-family: var(--font-sans);
+    -webkit-font-smoothing: auto;
   }
   button,
   a {
@@ -144,6 +145,33 @@
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Solid band behind the iOS status bar. No backdrop-filter: that smears the title on a home-screen app. */
+.safe-area-shield {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 480px;
+  height: env(safe-area-inset-top, 0px);
+  transform: translateX(-50%);
+  background: #252d39;
+  pointer-events: none;
+}
+
+.screen-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+}
+
+@media (display-mode: standalone) {
+  .safe-area-shield {
+    height: max(env(safe-area-inset-top, 0px), 3.25rem);
+  }
+  .screen-top {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 3.25rem) + 0.75rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

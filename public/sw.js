@@ -1,4 +1,4 @@
-/* Reps service worker. The build replaces __BUILDID__. */
+/* Reps service worker. The build replaces __BUILDID__ so each deploy is a new cache. */
 const CACHE = "reps-__BUILDID__";
 
 self.addEventListener("message", (event) => {
@@ -11,12 +11,21 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(CACHE);
       let files = [];
       try {
-        const response = await fetch("./precache.json", { cache: "no-store" });
-        files = await response.json();
+        const response = await fetch(new URL("precache.json", self.location), { cache: "no-store" });
+        if (response.ok) files = await response.json();
       } catch {
-        files = ["./"];
+        files = [];
       }
-      await cache.addAll(files);
+      await Promise.all(
+        files.map(async (url) => {
+          try {
+            const response = await fetch(url, { cache: "no-store" });
+            if (response.ok) await cache.put(url, response);
+          } catch {
+            /* A missing file must not keep the previous cache in control. */
+          }
+        }),
+      );
       await self.skipWaiting();
     })(),
   );
@@ -39,6 +48,24 @@ function scopePath() {
   return new URL(scope).pathname;
 }
 
+function isDocument(request, url) {
+  if (request.mode === "navigate" || request.destination === "document") return true;
+  const accept = request.headers.get("accept") || "";
+  if (accept.includes("text/html")) return true;
+  const path = url.pathname;
+  if (path.endsWith("/") || path.endsWith(".html")) return true;
+  const last = path.split("/").pop() || "";
+  return Boolean(last) && !last.includes(".");
+}
+
+function isNetworkOnly(url) {
+  return (
+    url.pathname.endsWith("/sw.js") ||
+    url.pathname.endsWith("/manifest.webmanifest") ||
+    url.pathname.endsWith("/precache.json")
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
@@ -47,7 +74,12 @@ self.addEventListener("fetch", (event) => {
   const scopeRoot = scope.endsWith("/") ? scope.slice(0, -1) : scope;
   if (url.pathname !== scopeRoot && !url.pathname.startsWith(scope)) return;
 
-  if (event.request.mode === "navigate") {
+  if (isNetworkOnly(url)) {
+    event.respondWith(fetch(event.request, { cache: "no-store" }));
+    return;
+  }
+
+  if (isDocument(event.request, url)) {
     event.respondWith(networkFirst(event.request));
     return;
   }
@@ -58,7 +90,7 @@ self.addEventListener("fetch", (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    const fresh = await fetch(request);
+    const fresh = await fetch(request, { cache: "no-store" });
     if (fresh.ok) cache.put(request, fresh.clone());
     return fresh;
   } catch {

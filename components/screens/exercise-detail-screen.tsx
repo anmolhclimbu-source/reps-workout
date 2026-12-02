@@ -36,7 +36,7 @@ export function ExerciseDetailScreen() {
   });
 
   return (
-    <div className="min-h-dvh px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(8rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-dvh px-4 screen-top pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <Link href="/exercises" className="inline-flex items-center gap-1 text-gym">
         <ChevronLeft className="size-5" /> Exercises
       </Link>

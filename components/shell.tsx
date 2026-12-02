@@ -36,6 +36,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[480px] bg-background text-foreground">
+      <div className="safe-area-shield" aria-hidden="true" />
       {children}
       <RestHost />
       {hideTabs ? null : (

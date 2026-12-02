@@ -19,21 +19,19 @@ export function ServiceWorker() {
 
     const scope = `${BASE_PATH}/`;
     void navigator.serviceWorker
-      .register(`${BASE_PATH}/sw.js`, { scope })
+      .register(`${BASE_PATH}/sw.js`, { scope, updateViaCache: "none" })
       .then((registration) => {
-        void registration.update();
+        const refresh = () => {
+          void registration.update();
+        };
+        refresh();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") refresh();
+        });
         const waiting = registration.waiting;
         if (waiting && navigator.serviceWorker.controller) {
           waiting.postMessage({ type: "SKIP_WAITING" });
         }
-        registration.addEventListener("updatefound", () => {
-          const worker = registration.installing;
-          worker?.addEventListener("statechange", () => {
-            if (worker.state === "installed" && navigator.serviceWorker.controller) {
-              worker.postMessage({ type: "SKIP_WAITING" });
-            }
-          });
-        });
       })
       .catch(() => undefined);
 

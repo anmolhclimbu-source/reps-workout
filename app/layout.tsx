@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   manifest: `${base}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
     title: "Reps",
   },
   icons: {

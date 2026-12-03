@@ -1,2 +1,2 @@
 /** Bump this when a Pages deploy should be obvious in Settings. */
-export const APP_VERSION = "5";
+export const APP_VERSION = "6";

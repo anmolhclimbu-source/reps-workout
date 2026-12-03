@@ -204,6 +204,16 @@ export function moveItem<T>(items: T[], index: number, dir: -1 | 1): T[] {
   return copy;
 }
 
+export function moveItemTo<T>(items: T[], index: number, target: number): T[] {
+  if (index < 0 || index >= items.length) return items;
+  const dest = Math.max(0, Math.min(items.length - 1, target));
+  if (index === dest) return items;
+  const copy = items.slice();
+  const [item] = copy.splice(index, 1);
+  copy.splice(dest, 0, item!);
+  return copy;
+}
+
 export function duplicateName(name: string, taken: string[]): string {
   const lower = new Set(taken.map((t) => t.toLowerCase()));
   let candidate = `${name} copy`;

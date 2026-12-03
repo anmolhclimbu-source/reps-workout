@@ -11,6 +11,7 @@ import {
   isAppsScriptUrl,
   makeSets,
   moveItem,
+  moveItemTo,
   parseBackup,
   prExerciseIds,
   previousCompletedSets,
@@ -173,6 +174,19 @@ describe("workout editing helpers", () => {
   it("moves an item up and ignores the ends", () => {
     expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
     expect(moveItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+  });
+
+  it("moves an item to a target index without dropping it", () => {
+    const sets = [{ id: "bench", kg: 80, reps: 5 }];
+    const exercises = [
+      { id: "a", sets: [] },
+      { id: "b", sets: [] },
+      { id: "c", sets },
+    ];
+    expect(moveItemTo(["a", "b", "c", "d"], 3, 0)).toEqual(["d", "a", "b", "c"]);
+    expect(moveItemTo(["a", "b"], 0, 0)).toEqual(["a", "b"]);
+    expect(moveItemTo(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(moveItemTo(exercises, 2, 0)[0]).toEqual({ id: "c", sets });
   });
 
   it("copies a template onto fresh ids", () => {

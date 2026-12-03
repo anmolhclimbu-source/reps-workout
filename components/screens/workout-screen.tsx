@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, Plus } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronsUp, ChevronUp, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
@@ -17,6 +17,7 @@ import {
   completedSetCount,
   makeSets,
   moveItem,
+  moveItemTo,
   newId,
   plannedSetCount,
   previousCompletedSets,
@@ -150,14 +151,58 @@ export function WorkoutScreen() {
                   <p className="text-sm text-faint">Rest {exercise.restS}s</p>
                   {exercise.notes ? <p className="mt-1 text-sm text-muted-foreground">{exercise.notes}</p> : null}
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Options for ${meta?.name ?? "exercise"}`}
-                  className="grid size-9 place-items-center text-gym"
-                  onClick={() => setMenuIndex(exerciseIndex)}
-                >
-                  ···
-                </button>
+                <div className="flex shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Move to top"
+                    disabled={exerciseIndex === 0}
+                    className="grid size-9 place-items-center text-gym disabled:opacity-30"
+                    onClick={() =>
+                      patch((current) => ({
+                        ...current,
+                        exercises: moveItemTo(current.exercises, exerciseIndex, 0),
+                      }))
+                    }
+                  >
+                    <ChevronsUp className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Move up"
+                    disabled={exerciseIndex === 0}
+                    className="grid size-9 place-items-center text-gym disabled:opacity-30"
+                    onClick={() =>
+                      patch((current) => ({
+                        ...current,
+                        exercises: moveItem(current.exercises, exerciseIndex, -1),
+                      }))
+                    }
+                  >
+                    <ChevronUp className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Move down"
+                    disabled={exerciseIndex === workout.exercises.length - 1}
+                    className="grid size-9 place-items-center text-gym disabled:opacity-30"
+                    onClick={() =>
+                      patch((current) => ({
+                        ...current,
+                        exercises: moveItem(current.exercises, exerciseIndex, 1),
+                      }))
+                    }
+                  >
+                    <ChevronDown className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Options for ${meta?.name ?? "exercise"}`}
+                    className="grid size-9 place-items-center text-gym"
+                    onClick={() => setMenuIndex(exerciseIndex)}
+                  >
+                    ···
+                  </button>
+                </div>
               </div>
               <div className="mt-3 grid grid-cols-[1.4rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 text-[11px] font-semibold tracking-wide text-faint">
                 <span>SET</span>
@@ -286,9 +331,17 @@ export function WorkoutScreen() {
         }}
         onMove={(dir) => {
           if (menuIndex === null) return;
-          patch((current) => ({ ...current, exercises: moveItem(current.exercises, menuIndex, dir) }));
+          patch((current) => ({
+            ...current,
+            exercises:
+              dir === "top"
+                ? moveItemTo(current.exercises, menuIndex, 0)
+                : moveItem(current.exercises, menuIndex, dir),
+          }));
           setMenuIndex(null);
         }}
+        canMoveUp={menuIndex !== null && menuIndex > 0}
+        canMoveDown={menuIndex !== null && menuIndex < workout.exercises.length - 1}
         onRemove={() => {
           if (menuIndex === null) return;
           const removed = workout.exercises[menuIndex]!;
@@ -363,14 +416,18 @@ function ExerciseMenu({
   onChange,
   onMove,
   onRemove,
+  canMoveUp,
+  canMoveDown,
 }: {
   open: boolean;
   exercise: WorkoutExercise | null;
   name: string;
   onClose: () => void;
   onChange: (recipe: (exercise: WorkoutExercise) => WorkoutExercise) => void;
-  onMove: (dir: -1 | 1) => void;
+  onMove: (dir: -1 | 1 | "top") => void;
   onRemove: () => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
 }) {
   if (!exercise) {
     return (
@@ -410,13 +467,16 @@ function ExerciseMenu({
           onChange={(event) => onChange((entry) => ({ ...entry, notes: event.target.value }))}
         />
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={() => onMove(-1)}>
+          <Button variant="outline" disabled={!canMoveUp} onClick={() => onMove(-1)}>
             Move up
           </Button>
-          <Button variant="outline" onClick={() => onMove(1)}>
+          <Button variant="outline" disabled={!canMoveDown} onClick={() => onMove(1)}>
             Move down
           </Button>
         </div>
+        <Button variant="outline" disabled={!canMoveUp} onClick={() => onMove("top")}>
+          Move to top
+        </Button>
         <Button variant="destructive" onClick={onRemove}>
           Remove exercise
         </Button>

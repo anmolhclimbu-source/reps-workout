@@ -23,7 +23,7 @@ describe("indexedDB", () => {
       "Pull Day",
       "Push Day",
     ]);
-    expect(state.settings.dataVersion).toBe(1);
+    expect(state.settings.dataVersion).toBe(DATA_VERSION);
     expect(state.workouts.some((w) => w.id === "wo-2026-11-30")).toBe(true);
     const again = await loadState();
     expect(again.workouts).toHaveLength(state.workouts.length);

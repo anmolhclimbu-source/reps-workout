@@ -32,7 +32,7 @@ describe("sheet rows", () => {
     const rows = workoutToRows(workout, nameOf);
     const incline = rows.filter((r) => r.exercise === "Incline Bench Press (Barbell)");
     expect(incline.map((r) => r.set_no)).toEqual([2, 3, 4]);
-    expect(incline.every((r) => r.completed === "TRUE")).toBe(true);
+    expect(incline.every((r) => r.completed === "TRUE" && r.set_type === "normal")).toBe(true);
     expect(incline[0]).toMatchObject({
       workout_id: "wo-2026-11-30",
       template_name: "Morning Workout",
@@ -42,7 +42,7 @@ describe("sheet rows", () => {
       end_time: formatSheetDate(workout.finishedAt!),
     });
     expect(Object.keys(rows[0]!).sort()).toEqual(
-      ["completed", "date", "duration_min", "end_time", "exercise", "kg", "reps", "set_no", "start_time", "template_name", "workout_id"].sort(),
+      ["completed", "date", "duration_min", "end_time", "exercise", "kg", "reps", "set_no", "set_type", "start_time", "template_name", "workout_id"].sort(),
     );
   });
 

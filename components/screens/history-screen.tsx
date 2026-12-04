@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Overflow } from "@/components/overflow";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { formatDay, formatDurationMs, formatMonthLabel, formatSet, formatVolume } from "@/lib/format";
-import { bestSet, groupWorkoutsByMonth, prExerciseIds, workoutVolume } from "@/lib/logic";
+import { bestSet, groupWorkoutsByMonth, isWarmup, prExerciseIds, workoutVolume } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 import { cn } from "cn";
 
@@ -120,7 +120,7 @@ export function HistoryScreen() {
                         {workout.exercises.map((exercise) => {
                           const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";
                           const top = bestSet(exercise.sets);
-                          const count = exercise.sets.filter((set) => set.completed).length;
+                          const count = exercise.sets.filter((set) => set.completed && !isWarmup(set)).length;
                           if (!top || count === 0) return null;
                           return (
                             <li key={exercise.id} className="flex items-baseline gap-3 text-sm">

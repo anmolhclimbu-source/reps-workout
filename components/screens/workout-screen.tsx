@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, ChevronLeft, ChevronsUp, ChevronUp, Plus } from "lucide-react";
+import { Check, ChevronLeft, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
@@ -17,13 +17,16 @@ import {
   completedSetCount,
   makeSets,
   moveItem,
-  moveItemTo,
   newId,
   plannedSetCount,
   previousCompletedSets,
   prExerciseIds,
+  setBadge,
+  setTypeOf,
+  workingSetNumber,
   workoutVolume,
 } from "@/lib/logic";
+import type { SetType } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { unlockAudio } from "@/lib/audio";
 import type { Workout, WorkoutExercise } from "@/lib/types";
@@ -42,6 +45,7 @@ export function WorkoutScreen() {
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [typePicker, setTypePicker] = useState<{ exerciseIndex: number; setIndex: number } | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -151,74 +155,47 @@ export function WorkoutScreen() {
                   <p className="text-sm text-faint">Rest {exercise.restS}s</p>
                   {exercise.notes ? <p className="mt-1 text-sm text-muted-foreground">{exercise.notes}</p> : null}
                 </div>
-                <div className="flex shrink-0">
-                  <button
-                    type="button"
-                    aria-label="Move to top"
-                    disabled={exerciseIndex === 0}
-                    className="grid size-9 place-items-center text-gym disabled:opacity-30"
-                    onClick={() =>
-                      patch((current) => ({
-                        ...current,
-                        exercises: moveItemTo(current.exercises, exerciseIndex, 0),
-                      }))
-                    }
-                  >
-                    <ChevronsUp className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Move up"
-                    disabled={exerciseIndex === 0}
-                    className="grid size-9 place-items-center text-gym disabled:opacity-30"
-                    onClick={() =>
-                      patch((current) => ({
-                        ...current,
-                        exercises: moveItem(current.exercises, exerciseIndex, -1),
-                      }))
-                    }
-                  >
-                    <ChevronUp className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Move down"
-                    disabled={exerciseIndex === workout.exercises.length - 1}
-                    className="grid size-9 place-items-center text-gym disabled:opacity-30"
-                    onClick={() =>
-                      patch((current) => ({
-                        ...current,
-                        exercises: moveItem(current.exercises, exerciseIndex, 1),
-                      }))
-                    }
-                  >
-                    <ChevronDown className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Options for ${meta?.name ?? "exercise"}`}
-                    className="grid size-9 place-items-center text-gym"
-                    onClick={() => setMenuIndex(exerciseIndex)}
-                  >
-                    ···
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  aria-label={`Options for ${meta?.name ?? "exercise"}`}
+                  className="grid size-9 place-items-center text-gym"
+                  onClick={() => setMenuIndex(exerciseIndex)}
+                >
+                  ···
+                </button>
               </div>
-              <div className="mt-3 grid grid-cols-[1.4rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 text-[11px] font-semibold tracking-wide text-faint">
-                <span>SET</span>
+              <div className="mt-3 grid grid-cols-[2.75rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 text-[11px] font-semibold tracking-wide text-faint">
+                <span className="text-center">SET</span>
                 <span className="text-center">PREVIOUS</span>
                 <span className="text-center">KG</span>
                 <span className="text-center">REPS</span>
                 <span className="sr-only">Done</span>
               </div>
-              {exercise.sets.map((set, setIndex) => (
+              {exercise.sets.map((set, setIndex) => {
+                const workingIndex = workingSetNumber(exercise.sets, setIndex);
+                const earlier = workingIndex == null ? null : previous?.[workingIndex - 1];
+                return (
                 <div
                   key={set.id}
-                  className="mt-1.5 grid grid-cols-[1.4rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5"
+                  className="mt-1.5 grid grid-cols-[2.75rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5"
                 >
-                  <span className="text-center text-sm text-faint">{setIndex + 1}</span>
+                  <button
+                    type="button"
+                    aria-label={`Set ${setBadge(exercise.sets, setIndex)}, change type`}
+                    className="grid size-11 place-items-center"
+                    onClick={() => setTypePicker({ exerciseIndex, setIndex })}
+                  >
+                    <span
+                      className={cn(
+                        "grid size-9 place-items-center rounded-lg text-sm font-bold",
+                        setTypeOf(set) === "normal" ? "bg-deep text-foreground" : "bg-gym text-white",
+                      )}
+                    >
+                      {setBadge(exercise.sets, setIndex)}
+                    </span>
+                  </button>
                   <span className="truncate text-center text-xs text-faint">
-                    {previous?.[setIndex] ? formatCompactSet(previous[setIndex].kg, previous[setIndex].reps) : "—"}
+                    {earlier ? formatCompactSet(earlier.kg, earlier.reps) : "—"}
                   </span>
                   <NumField
                     label={`Set ${setIndex + 1} kilograms`}
@@ -242,11 +219,8 @@ export function WorkoutScreen() {
                         }))
                       }
                     />
-                    {set.repsTarget || set.toFailure ? (
-                      <p className="mt-0.5 text-center text-[10px] leading-tight text-faint">
-                        {set.repsTarget ? `target ${set.repsTarget}` : ""}
-                        {set.toFailure ? `${set.repsTarget ? " · " : ""}to failure` : ""}
-                      </p>
+                    {set.repsTarget ? (
+                      <p className="mt-0.5 text-center text-[10px] leading-tight text-faint">target {set.repsTarget}</p>
                     ) : null}
                   </div>
                   <button
@@ -265,7 +239,8 @@ export function WorkoutScreen() {
                     </span>
                   </button>
                 </div>
-              ))}
+              );
+              })}
               <button
                 type="button"
                 className="mt-2 flex items-center gap-1 px-1 py-2 text-sm font-semibold text-gym"
@@ -331,17 +306,9 @@ export function WorkoutScreen() {
         }}
         onMove={(dir) => {
           if (menuIndex === null) return;
-          patch((current) => ({
-            ...current,
-            exercises:
-              dir === "top"
-                ? moveItemTo(current.exercises, menuIndex, 0)
-                : moveItem(current.exercises, menuIndex, dir),
-          }));
+          patch((current) => ({ ...current, exercises: moveItem(current.exercises, menuIndex, dir) }));
           setMenuIndex(null);
         }}
-        canMoveUp={menuIndex !== null && menuIndex > 0}
-        canMoveDown={menuIndex !== null && menuIndex < workout.exercises.length - 1}
         onRemove={() => {
           if (menuIndex === null) return;
           const removed = workout.exercises[menuIndex]!;
@@ -393,6 +360,44 @@ export function WorkoutScreen() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={typePicker !== null} onOpenChange={(open) => !open && setTypePicker(null)}>
+        <DialogContent className="top-auto bottom-0 translate-y-0 rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <DialogHeader>
+            <DialogTitle>Set type</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {(
+              [
+                ["normal", "Normal", "1"],
+                ["warmup", "Warm-up", "W"],
+                ["failure", "Failure", "F"],
+                ["drop", "Drop set", "D"],
+              ] as const
+            ).map(([id, label, badge]) => (
+              <button
+                key={id}
+                type="button"
+                className="flex h-14 items-center justify-between rounded-xl bg-deep px-4 text-lg font-semibold"
+                onClick={() => {
+                  if (!typePicker) return;
+                  const chosen = id satisfies SetType;
+                  updateExercise(typePicker.exerciseIndex, (entry) => ({
+                    ...entry,
+                    sets: entry.sets.map((row, index) =>
+                      index === typePicker.setIndex ? { ...row, setType: chosen } : row,
+                    ),
+                  }));
+                  setTypePicker(null);
+                }}
+              >
+                {label}
+                <span className="grid size-10 place-items-center rounded-lg bg-gym text-base text-white">{badge}</span>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ConfirmDialog
         open={discardOpen}
         title="Discard this workout?"
@@ -416,18 +421,14 @@ function ExerciseMenu({
   onChange,
   onMove,
   onRemove,
-  canMoveUp,
-  canMoveDown,
 }: {
   open: boolean;
   exercise: WorkoutExercise | null;
   name: string;
   onClose: () => void;
   onChange: (recipe: (exercise: WorkoutExercise) => WorkoutExercise) => void;
-  onMove: (dir: -1 | 1 | "top") => void;
+  onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
 }) {
   if (!exercise) {
     return (
@@ -467,16 +468,13 @@ function ExerciseMenu({
           onChange={(event) => onChange((entry) => ({ ...entry, notes: event.target.value }))}
         />
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" disabled={!canMoveUp} onClick={() => onMove(-1)}>
+          <Button variant="outline" onClick={() => onMove(-1)}>
             Move up
           </Button>
-          <Button variant="outline" disabled={!canMoveDown} onClick={() => onMove(1)}>
+          <Button variant="outline" onClick={() => onMove(1)}>
             Move down
           </Button>
         </div>
-        <Button variant="outline" disabled={!canMoveUp} onClick={() => onMove("top")}>
-          Move to top
-        </Button>
         <Button variant="destructive" onClick={onRemove}>
           Remove exercise
         </Button>

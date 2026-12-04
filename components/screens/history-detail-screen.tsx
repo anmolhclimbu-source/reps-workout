@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Trophy } from "lucide-react";
 import { formatDay, formatDurationMs, formatSet, formatTime, formatVolume } from "@/lib/format";
-import { bestSet, completedSetCount, prExerciseIds, workoutVolume } from "@/lib/logic";
+import { bestSet, completedSetCount, prExerciseIds, setBadge, setTypeOf, workoutVolume } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 
 export function HistoryDetailScreen() {
@@ -79,14 +79,19 @@ export function HistoryDetailScreen() {
               </div>
               {exercise.notes ? <p className="mt-1 text-sm text-muted-foreground">{exercise.notes}</p> : null}
               <ul className="mt-2 grid gap-1 text-sm">
-                {exercise.sets.map((set, index) => (
-                  <li key={set.id} className="flex justify-between text-muted-foreground">
-                    <span>Set {index + 1}</span>
+                {exercise.sets.map((set, index) => {
+                  const type = setTypeOf(set);
+                  const typeLabel = type === "warmup" ? "Warm-up" : type === "failure" ? "Failure" : type === "drop" ? "Drop" : "";
+                  return (
+                  <li key={set.id} className="flex justify-between gap-3 text-muted-foreground">
+                    <span className="font-semibold text-foreground">{setBadge(exercise.sets, index)}</span>
                     <span className={top?.id === set.id && isPr ? "text-gym" : "text-foreground"}>
                       {set.completed ? formatSet(set.kg, set.reps) : "not completed"}
+                      {typeLabel ? ` · ${typeLabel}` : ""}
                     </span>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           );

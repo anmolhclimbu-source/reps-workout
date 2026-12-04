@@ -3,6 +3,7 @@ import type {
   BodyPart,
   Category,
   Exercise,
+  SetType,
   Settings,
   Template,
   TemplateExercise,
@@ -71,11 +72,39 @@ export function repsLabel(exercise: { reps: number; repsTarget?: string }): stri
   return text || String(exercise.reps);
 }
 
+export function setTypeOf(set: { setType?: SetType; toFailure?: boolean }): SetType {
+  if (set.setType) return set.setType;
+  if (set.toFailure) return "failure";
+  return "normal";
+}
+
+export function isWarmup(set: { setType?: SetType; toFailure?: boolean }): boolean {
+  return setTypeOf(set) === "warmup";
+}
+
+/** 1-based count of non-warm-up sets through this row. Null for a warm-up. */
+export function workingSetNumber(sets: { setType?: SetType; toFailure?: boolean }[], index: number): number | null {
+  if (isWarmup(sets[index] ?? {})) return null;
+  let n = 0;
+  for (let i = 0; i <= index; i++) {
+    if (!isWarmup(sets[i] ?? {})) n += 1;
+  }
+  return n;
+}
+
+export function setBadge(sets: { setType?: SetType; toFailure?: boolean }[], index: number): string {
+  const type = setTypeOf(sets[index] ?? {});
+  if (type === "warmup") return "W";
+  if (type === "failure") return "F";
+  if (type === "drop") return "D";
+  return String(workingSetNumber(sets, index) ?? index + 1);
+}
+
 export function workoutVolume(workout: Workout): number {
   let total = 0;
   for (const ex of workout.exercises) {
     for (const set of ex.sets) {
-      if (!set.completed || !(set.kg > 0) || !(set.reps > 0)) continue;
+      if (!set.completed || isWarmup(set) || !(set.kg > 0) || !(set.reps > 0)) continue;
       total += set.kg * set.reps;
     }
   }
@@ -98,7 +127,7 @@ export function bestSet(sets: WorkoutSet[]): WorkoutSet | null {
   let best: WorkoutSet | null = null;
   let bestScore = 0;
   for (const set of sets) {
-    if (!set.completed) continue;
+    if (!set.completed || isWarmup(set)) continue;
     const score = setScore(set.kg, set.reps);
     if (score > bestScore) {
       best = set;
@@ -151,7 +180,7 @@ export function previousCompletedSets(
   const ex = last.exercises.find((e) => e.exerciseId === exerciseId);
   if (!ex) return null;
   const sets = ex.sets
-    .filter((s) => s.completed && s.reps > 0)
+    .filter((s) => s.completed && s.reps > 0 && !isWarmup(s))
     .map((s) => ({ kg: s.kg, reps: s.reps }));
   return sets.length ? sets : null;
 }
@@ -182,9 +211,9 @@ export function makeSets(
       kg: prev ? prev.kg : targetKg,
       reps: prev ? prev.reps : targetReps,
       completed: false,
+      setType: options?.lastSetToFailure && i === n - 1 ? "failure" : "normal",
     };
     if (options?.repsTarget) set.repsTarget = options.repsTarget;
-    if (options?.lastSetToFailure && i === n - 1) set.toFailure = true;
     sets.push(set);
   }
   return sets;
@@ -192,7 +221,7 @@ export function makeSets(
 
 export function addedSet(sets: WorkoutSet[], id: string): WorkoutSet {
   const last = sets[sets.length - 1];
-  return { id, kg: last?.kg ?? 0, reps: last?.reps ?? 0, completed: false };
+  return { id, kg: last?.kg ?? 0, reps: last?.reps ?? 0, completed: false, setType: "normal" };
 }
 
 export function moveItem<T>(items: T[], index: number, dir: -1 | 1): T[] {
@@ -201,16 +230,6 @@ export function moveItem<T>(items: T[], index: number, dir: -1 | 1): T[] {
   const copy = items.slice();
   const [item] = copy.splice(index, 1);
   copy.splice(next, 0, item!);
-  return copy;
-}
-
-export function moveItemTo<T>(items: T[], index: number, target: number): T[] {
-  if (index < 0 || index >= items.length) return items;
-  const dest = Math.max(0, Math.min(items.length - 1, target));
-  if (index === dest) return items;
-  const copy = items.slice();
-  const [item] = copy.splice(index, 1);
-  copy.splice(dest, 0, item!);
   return copy;
 }
 

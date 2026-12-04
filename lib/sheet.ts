@@ -7,6 +7,7 @@ import {
   newId,
   repsLabel,
   repsLowerBound,
+  setTypeOf,
   slugId,
 } from "./logic";
 import type { BodyPart, Category, Exercise, ExerciseRow, Template, TemplateRow, Workout, WorkoutRow } from "./types";
@@ -77,6 +78,7 @@ export function workoutToRows(workout: Workout, nameOf: (id: string) => string):
         duration_min: workout.durationMin ?? duration,
         start_time: date,
         end_time: formatSheetDate(finishedAt),
+        set_type: setTypeOf(set),
       });
     });
   }

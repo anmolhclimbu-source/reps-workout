@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronsUp, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { moveItem, moveItemTo, newId, repsLabel, repsLowerBound } from "@/lib/logic";
+import { moveItem, newId, repsLabel, repsLowerBound } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 import type { Template, TemplateExercise } from "@/lib/types";
 
@@ -105,31 +105,10 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-[16px] font-semibold">{name}</h2>
                 <div className="flex">
-                  <button
-                    type="button"
-                    aria-label="Move to top"
-                    disabled={index === 0}
-                    className="grid size-9 place-items-center disabled:opacity-30"
-                    onClick={() => setDraft({ ...draft, exercises: moveItemTo(draft.exercises, index, 0) })}
-                  >
-                    <ChevronsUp className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Move up"
-                    disabled={index === 0}
-                    className="grid size-9 place-items-center disabled:opacity-30"
-                    onClick={() => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, -1) })}
-                  >
+                  <button type="button" aria-label="Move up" className="grid size-9 place-items-center" onClick={() => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, -1) })}>
                     <ChevronUp className="size-4" />
                   </button>
-                  <button
-                    type="button"
-                    aria-label="Move down"
-                    disabled={index === draft.exercises.length - 1}
-                    className="grid size-9 place-items-center disabled:opacity-30"
-                    onClick={() => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, 1) })}
-                  >
+                  <button type="button" aria-label="Move down" className="grid size-9 place-items-center" onClick={() => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, 1) })}>
                     <ChevronDown className="size-4" />
                   </button>
                   <button

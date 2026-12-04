@@ -59,7 +59,6 @@ const LIBRARY: LibRow[] = [
   ["Incline Bench Press (Dumbbell)", "Chest", "Dumbbell"],
   ["Incline Curl (Dumbbell)", "Biceps", "Dumbbell"],
   ["Inverted Row", "Back", "Bodyweight"],
-  ["Iso-Lateral Incline Press", "Chest", "Machine"],
   ["Jump Rope", "Cardio", "Cardio"],
   ["Jump Squat", "Legs", "Bodyweight"],
   ["Kettlebell Swing", "Full Body", "Kettlebell"],

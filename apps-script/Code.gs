@@ -19,7 +19,7 @@
 var SECRET = "";
 
 var TEMPLATE_HEADERS = ["template_name", "order", "exercise", "sets", "reps", "weight_kg", "rest_s", "notes"];
-var WORKOUT_HEADERS = ["workout_id", "date", "template_name", "exercise", "set_no", "kg", "reps", "completed", "duration_min", "start_time", "end_time"];
+var WORKOUT_HEADERS = ["workout_id", "date", "template_name", "exercise", "set_no", "kg", "reps", "completed", "duration_min", "start_time", "end_time", "set_type"];
 var EXERCISE_HEADERS = ["name", "body_part", "category", "is_custom"];
 
 function setup() {

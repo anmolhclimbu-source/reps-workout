@@ -11,11 +11,11 @@ import {
   isAppsScriptUrl,
   makeSets,
   moveItem,
-  moveItemTo,
   parseBackup,
   prExerciseIds,
   previousCompletedSets,
   restRemaining,
+  setBadge,
   setScore,
   shiftRestEnd,
   templateStamp,
@@ -45,11 +45,12 @@ describe("scoring and volume", () => {
     expect(setScore(20, 0)).toBe(0);
   });
 
-  it("sums only completed loaded sets", () => {
+  it("sums only completed loaded sets and skips warm-ups", () => {
     const sets: WorkoutSet[] = [
-      { id: "a", kg: 20, reps: 10, completed: true },
-      { id: "b", kg: 20, reps: 10, completed: false },
-      { id: "c", kg: 0, reps: 12, completed: true },
+      { id: "a", kg: 20, reps: 10, completed: true, setType: "warmup" },
+      { id: "b", kg: 40, reps: 8, completed: true, setType: "normal" },
+      { id: "c", kg: 20, reps: 10, completed: false },
+      { id: "d", kg: 0, reps: 12, completed: true },
     ];
     const sample: Workout = {
       id: "w",
@@ -60,8 +61,43 @@ describe("scoring and volume", () => {
       rest: null,
       exercises: [{ id: "e", exerciseId: "x", restS: 60, notes: "", sets }],
     };
-    expect(workoutVolume(sample)).toBe(200);
-    expect(bestSet(sets)?.id).toBe("a");
+    expect(workoutVolume(sample)).toBe(320);
+    expect(bestSet(sets)?.id).toBe("b");
+  });
+
+  it("keeps warm-ups out of the previous column and badges the set type", () => {
+    const history: Workout[] = [
+      {
+        id: "old",
+        name: "Old",
+        templateId: null,
+        startedAt: 1,
+        finishedAt: 2,
+        rest: null,
+        exercises: [
+          {
+            id: "e",
+            exerciseId: "bench",
+            restS: 90,
+            notes: "",
+            sets: [
+              { id: "w", kg: 20, reps: 10, completed: true, setType: "warmup" },
+              { id: "1", kg: 60, reps: 8, completed: true, setType: "normal" },
+              { id: "2", kg: 60, reps: 6, completed: true, setType: "failure" },
+            ],
+          },
+        ],
+      },
+    ];
+    expect(previousCompletedSets("bench", 10, history)).toEqual([
+      { kg: 60, reps: 8 },
+      { kg: 60, reps: 6 },
+    ]);
+    const sets = history[0]!.exercises[0]!.sets;
+    expect(setBadge(sets, 0)).toBe("W");
+    expect(setBadge(sets, 1)).toBe("1");
+    expect(setBadge(sets, 2)).toBe("F");
+    expect(setBadge([{ setType: "drop" }, { setType: "normal" }], 1)).toBe("2");
   });
 });
 
@@ -174,19 +210,6 @@ describe("workout editing helpers", () => {
   it("moves an item up and ignores the ends", () => {
     expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
     expect(moveItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
-  });
-
-  it("moves an item to a target index without dropping it", () => {
-    const sets = [{ id: "bench", kg: 80, reps: 5 }];
-    const exercises = [
-      { id: "a", sets: [] },
-      { id: "b", sets: [] },
-      { id: "c", sets },
-    ];
-    expect(moveItemTo(["a", "b", "c", "d"], 3, 0)).toEqual(["d", "a", "b", "c"]);
-    expect(moveItemTo(["a", "b"], 0, 0)).toEqual(["a", "b"]);
-    expect(moveItemTo(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
-    expect(moveItemTo(exercises, 2, 0)[0]).toEqual({ id: "c", sets });
   });
 
   it("copies a template onto fresh ids", () => {

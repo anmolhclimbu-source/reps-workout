@@ -63,6 +63,9 @@ export interface Template {
   archived?: boolean;
 }
 
+export const SET_TYPES = ["normal", "warmup", "failure", "drop"] as const;
+export type SetType = (typeof SET_TYPES)[number];
+
 export interface WorkoutSet {
   id: string;
   kg: number;
@@ -70,6 +73,9 @@ export interface WorkoutSet {
   completed: boolean;
   /** Target text from the template, such as "8-10". */
   repsTarget?: string;
+  /** Normal, warm-up, failure, or drop. Missing means normal, unless toFailure is set. */
+  setType?: SetType;
+  /** @deprecated Migrated to setType "failure". */
   toFailure?: boolean;
 }
 
@@ -152,6 +158,7 @@ export interface WorkoutRow {
   duration_min: number;
   start_time: string;
   end_time: string;
+  set_type: SetType;
 }
 
 export interface ExerciseRow {

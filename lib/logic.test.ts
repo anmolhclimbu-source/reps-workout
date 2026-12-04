@@ -3,6 +3,8 @@ import { formatDay, formatDurationMs, formatRelative, formatSheetDate, localTs }
 import {
   addedSet,
   bestSet,
+  insertSetAt,
+  removeSetAt,
   buildWorkoutFromTemplate,
   duplicateTemplate,
   epley,
@@ -17,6 +19,7 @@ import {
   restRemaining,
   setBadge,
   setScore,
+  workingSetNumber,
   shiftRestEnd,
   templateStamp,
   workoutVolume,
@@ -98,6 +101,38 @@ describe("scoring and volume", () => {
     expect(setBadge(sets, 1)).toBe("1");
     expect(setBadge(sets, 2)).toBe("F");
     expect(setBadge([{ setType: "drop" }, { setType: "normal" }], 1)).toBe("2");
+  });
+
+  it("renumbers after a set is deleted and can restore it", () => {
+    const sets = [
+      { id: "w", setType: "warmup" as const },
+      { id: "a", setType: "normal" as const },
+      { id: "b", setType: "normal" as const },
+      { id: "f", setType: "failure" as const },
+    ];
+    const removed = removeSetAt(sets, 1);
+    expect(removed.map((set) => set.id)).toEqual(["w", "b", "f"]);
+    expect(setBadge(removed, 0)).toBe("W");
+    expect(setBadge(removed, 1)).toBe("1");
+    expect(setBadge(removed, 2)).toBe("F");
+    expect(workingSetNumber(removed, 1)).toBe(1);
+    const previous = [
+      { kg: 50, reps: 8 },
+      { kg: 55, reps: 8 },
+      { kg: 40, reps: 6 },
+    ];
+    const aligned = (rows: typeof sets) =>
+      rows.map((_, index) => {
+        const n = workingSetNumber(rows, index);
+        return n == null ? null : (previous[n - 1] ?? null);
+      });
+    const withoutWarmup = removeSetAt(sets, 0);
+    expect(aligned(withoutWarmup)).toEqual([previous[0], previous[1], previous[2]]);
+    expect(aligned(removed)).toEqual([null, previous[0], previous[1]]);
+    const empty = removeSetAt([{ id: "only" }], 0);
+    expect(empty).toEqual([]);
+    expect(insertSetAt(empty, 0, { id: "only" })).toEqual([{ id: "only" }]);
+    expect(insertSetAt(removed, 1, sets[1]!).map((set) => set.id)).toEqual(["w", "a", "b", "f"]);
   });
 });
 

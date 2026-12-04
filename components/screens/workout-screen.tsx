@@ -7,6 +7,7 @@ import { Check, ChevronLeft, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
+import { SwipeSetRow } from "@/components/swipe-set-row";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,9 +16,11 @@ import {
   addedSet,
   bestSet,
   completedSetCount,
+  insertSetAt,
   makeSets,
   moveItem,
   newId,
+  removeSetAt,
   plannedSetCount,
   previousCompletedSets,
   prExerciseIds,
@@ -29,7 +32,7 @@ import {
 import type { SetType } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { unlockAudio } from "@/lib/audio";
-import type { Workout, WorkoutExercise } from "@/lib/types";
+import type { Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
 import { cn } from "cn";
 
 const REST_PRESETS = [30, 45, 60, 90, 120, 180];
@@ -46,6 +49,14 @@ export function WorkoutScreen() {
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [typePicker, setTypePicker] = useState<{ exerciseIndex: number; setIndex: number } | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ exerciseIndex: number; index: number; set: WorkoutSet } | null>(null);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -78,6 +89,26 @@ export function WorkoutScreen() {
     patch((current) => ({
       ...current,
       exercises: current.exercises.map((exercise, i) => (i === index ? recipe(exercise) : exercise)),
+    }));
+  }
+
+  function deleteSet(exerciseIndex: number, setIndex: number) {
+    const exercise = workout?.exercises[exerciseIndex];
+    const set = exercise?.sets[setIndex];
+    if (!set) return;
+    setUndo({ exerciseIndex, index: setIndex, set });
+    setOpenRow(null);
+    setTypePicker(null);
+    updateExercise(exerciseIndex, (entry) => ({ ...entry, sets: removeSetAt(entry.sets, setIndex) }));
+  }
+
+  function undoDelete() {
+    if (!undo) return;
+    const pending = undo;
+    setUndo(null);
+    updateExercise(pending.exerciseIndex, (entry) => ({
+      ...entry,
+      sets: insertSetAt(entry.sets, pending.index, pending.set),
     }));
   }
 
@@ -171,14 +202,20 @@ export function WorkoutScreen() {
                 <span className="text-center">REPS</span>
                 <span className="sr-only">Done</span>
               </div>
+              {exercise.sets.length === 0 ? (
+                <p className="mt-3 text-sm text-faint">No sets. Add one, or undo the delete.</p>
+              ) : null}
               {exercise.sets.map((set, setIndex) => {
                 const workingIndex = workingSetNumber(exercise.sets, setIndex);
                 const earlier = workingIndex == null ? null : previous?.[workingIndex - 1];
                 return (
-                <div
+                <SwipeSetRow
                   key={set.id}
-                  className="mt-1.5 grid grid-cols-[2.75rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5"
+                  active={openRow === set.id}
+                  onSwipeStart={() => setOpenRow(set.id)}
+                  onDelete={() => deleteSet(exerciseIndex, setIndex)}
                 >
+                <div className="grid grid-cols-[2.75rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 py-0.5">
                   <button
                     type="button"
                     aria-label={`Set ${setBadge(exercise.sets, setIndex)}, change type`}
@@ -239,6 +276,7 @@ export function WorkoutScreen() {
                     </span>
                   </button>
                 </div>
+                </SwipeSetRow>
               );
               })}
               <button
@@ -261,6 +299,15 @@ export function WorkoutScreen() {
       <button type="button" className="mt-4 w-full py-2 text-sm text-destructive" onClick={() => setDiscardOpen(true)}>
         Discard workout
       </button>
+
+      {undo ? (
+        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[min(100%-2rem,28rem)] -translate-x-1/2 items-center justify-between rounded-2xl bg-white px-4 py-3 text-deep shadow-lg">
+          <span className="text-base font-semibold">Set deleted</span>
+          <button type="button" className="h-11 px-3 text-base font-bold text-gym" onClick={undoDelete}>
+            Undo
+          </button>
+        </div>
+      ) : null}
 
       {picker ? (
         <div className="fixed inset-0 z-40 bg-black/60">
@@ -394,6 +441,16 @@ export function WorkoutScreen() {
                 <span className="grid size-10 place-items-center rounded-lg bg-gym text-base text-white">{badge}</span>
               </button>
             ))}
+            <button
+              type="button"
+              className="h-14 rounded-xl bg-[#ff4d4f] text-lg font-bold text-white"
+              onClick={() => {
+                if (!typePicker) return;
+                deleteSet(typePicker.exerciseIndex, typePicker.setIndex);
+              }}
+            >
+              Delete set
+            </button>
           </div>
         </DialogContent>
       </Dialog>

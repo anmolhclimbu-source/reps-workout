@@ -219,6 +219,19 @@ export function makeSets(
   return sets;
 }
 
+/** Drops one set and leaves the list empty if it was the last one. */
+export function removeSetAt<T>(sets: T[], index: number): T[] {
+  if (index < 0 || index >= sets.length) return sets;
+  return sets.filter((_, i) => i !== index);
+}
+
+export function insertSetAt<T>(sets: T[], index: number, item: T): T[] {
+  const next = sets.slice();
+  const at = Math.max(0, Math.min(index, next.length));
+  next.splice(at, 0, item);
+  return next;
+}
+
 export function addedSet(sets: WorkoutSet[], id: string): WorkoutSet {
   const last = sets[sets.length - 1];
   return { id, kg: last?.kg ?? 0, reps: last?.reps ?? 0, completed: false, setType: "normal" };

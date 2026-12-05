@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Trophy } from "lucide-react";
+import { ShareWorkoutButton } from "@/components/share-workout";
 import { formatDay, formatDurationMs, formatSet, formatTime, formatVolume } from "@/lib/format";
 import { bestSet, completedSetCount, prExerciseIds, setBadge, setTypeOf, workoutVolume } from "@/lib/logic";
 import { useStore } from "@/lib/store";
@@ -53,13 +54,20 @@ export function HistoryDetailScreen() {
           <dd className="font-semibold">{completedSetCount(workout)}</dd>
         </div>
       </dl>
-      <button
-        type="button"
-        className="mt-4 text-sm font-semibold text-gym"
-        onClick={() => void saveTemplateFromWorkout(workout.id).then((templateId) => router.push(`/template?id=${templateId}`))}
-      >
-        Save as template
-      </button>
+      <div className="mt-4 flex items-center gap-5">
+        <ShareWorkoutButton
+          workout={workout}
+          nameOf={(id) => exercises.find((item) => item.id === id)?.name ?? "Exercise"}
+          className="text-sm"
+        />
+        <button
+          type="button"
+          className="text-sm font-semibold text-gym"
+          onClick={() => void saveTemplateFromWorkout(workout.id).then((templateId) => router.push(`/template?id=${templateId}`))}
+        >
+          Save as template
+        </button>
+      </div>
       <div className="mt-5 grid gap-3">
         {workout.exercises.map((exercise) => {
           const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";

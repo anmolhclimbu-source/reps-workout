@@ -1,0 +1,110 @@
+import { formatDurationMs, formatKg, formatTime } from "./format";
+import { setBadge } from "./logic";
+import type { SetType } from "./types";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export interface ShareSet {
+  kg: number;
+  reps: number;
+  completed: boolean;
+  setType?: SetType;
+  toFailure?: boolean;
+}
+
+export interface ShareExercise {
+  exerciseId: string;
+  notes?: string;
+  sets: ShareSet[];
+}
+
+export interface ShareWorkout {
+  name: string;
+  startedAt: number;
+  finishedAt: number | null;
+  exercises: ShareExercise[];
+}
+
+function formatShareDay(ts: number): string {
+  const d = new Date(ts);
+  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function formatShareLoad(set: ShareSet): string {
+  if (!(set.reps > 0)) return "—";
+  if (!(set.kg > 0)) return `${set.reps} reps`;
+  return `${formatKg(set.kg)} kg × ${set.reps}`;
+}
+
+/**
+ * Plain text for a chat. Normal sets are numbered. Warm-up, failure, and drop
+ * sets are marked W, F, and D. Warm-ups are left out of the numbers.
+ */
+export function formatWorkoutShare(workout: ShareWorkout, nameOf: (exerciseId: string) => string): string {
+  const ended = workout.finishedAt ?? workout.startedAt;
+  const lines = [
+    workout.name.trim() || "Workout",
+    formatShareDay(workout.startedAt),
+    `${formatTime(workout.startedAt)}–${formatTime(ended)} · ${formatDurationMs(ended - workout.startedAt)}`,
+  ];
+  for (const exercise of workout.exercises) {
+    lines.push("", nameOf(exercise.exerciseId).trim() || "Exercise");
+    const notes = exercise.notes?.trim();
+    if (notes) lines.push(notes);
+    exercise.sets.forEach((set, index) => {
+      const done = set.completed ? "" : " · not done";
+      lines.push(`${setBadge(exercise.sets, index)}. ${formatShareLoad(set)}${done}`);
+    });
+  }
+  return lines.join("\n");
+}
+
+export type ShareResult = "shared" | "copied" | "dismissed";
+
+function isAbort(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && (error as { name: string }).name === "AbortError";
+}
+
+/** Opens the system share sheet. Copies the text when share is missing or fails. */
+export async function shareOrCopy(
+  text: string,
+  api: {
+    share?: (data: { text: string }) => Promise<void>;
+    copy: (text: string) => Promise<void>;
+  },
+): Promise<ShareResult> {
+  if (api.share) {
+    try {
+      await api.share({ text });
+      return "shared";
+    } catch (error) {
+      if (isAbort(error)) return "dismissed";
+    }
+  }
+  await api.copy(text);
+  return "copied";
+}
+
+export async function copyText(text: string): Promise<void> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Some installed iOS apps reject the async clipboard. The selection fallback covers that.
+    }
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.left = "0";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.focus();
+  area.select();
+  document.execCommand("copy");
+  area.remove();
+}

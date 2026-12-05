@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Calendar, ChevronLeft, ChevronRight, Clock, Trophy, Weight } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Overflow } from "@/components/overflow";
+import { ShareWorkoutButton } from "@/components/share-workout";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { formatDay, formatDurationMs, formatMonthLabel, formatSet, formatVolume } from "@/lib/format";
 import { bestSet, groupWorkoutsByMonth, isWarmup, prExerciseIds, workoutVolume } from "@/lib/logic";
@@ -77,7 +78,12 @@ export function HistoryScreen() {
                     <Link href={`/history/detail?id=${workout.id}`} className="absolute inset-0 rounded-2xl" aria-label={workout.name} />
                     <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
                       <h3 className="text-[17px] font-semibold">{workout.name}</h3>
-                      <div className="pointer-events-auto -mt-1 -mr-1">
+                      <div className="pointer-events-auto -mt-1 -mr-1 flex items-center">
+                        <ShareWorkoutButton
+                          workout={workout}
+                          nameOf={(id) => exercises.find((item) => item.id === id)?.name ?? "Exercise"}
+                          className="h-9 px-2 text-sm"
+                        />
                         <Overflow label={`${workout.name} actions`}>
                           <DropdownMenuItem className="min-h-10" onClick={() => router.push(`/history/detail?id=${workout.id}`)}>
                             Open

@@ -7,6 +7,7 @@ import { Check, ChevronLeft, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
+import { ShareWorkoutButton } from "@/components/share-workout";
 import { SwipeSetRow } from "@/components/swipe-set-row";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -401,6 +402,11 @@ export function WorkoutScreen() {
           >
             Save workout
           </Button>
+          <ShareWorkoutButton
+            workout={{ ...workout, finishedAt: now }}
+            nameOf={(id) => exercises.find((item) => item.id === id)?.name ?? "Exercise"}
+            className="h-11 w-full text-base"
+          />
           <Button variant="ghost" className="h-11" onClick={() => setFinishOpen(false)}>
             Keep going
           </Button>

@@ -22,8 +22,8 @@ npx serve out
 
 ## What’s on the phone
 
-- **Start.** Resume an open workout, start an empty one, or start from a template. Templates can be created, edited, duplicated, and deleted.
-- **Workout.** Elapsed timer, previous performance beside each set, editable kg and reps, tick to complete. Add or remove sets and exercises while you train. Swipe a set left for Delete (a full swipe deletes it), or choose Delete set from the set badge. Remaining sets renumber, warm-ups stay out of that count, and Undo puts the set back. Deleting the last set leaves the exercise in place. Finish saves the session.
+- **Start.** Resume an open workout, or start an empty one. Tapping a template opens a preview (planned sets, and the last weights you logged) before Start workout begins the session. Templates can be created, edited, duplicated, and deleted.
+- **Workout.** Elapsed timer, previous performance beside each set, editable kg and reps, tick to complete. Add, remove, reorder, or replace exercises while you train. Replace keeps sets you already ticked on the old exercise. Swipe a set left for Delete (a full swipe deletes it), or choose Delete set from the set badge. Remaining sets renumber, warm-ups stay out of that count, and Undo puts the set back. Deleting the last set leaves the exercise in place. Finish saves the session.
 - **Rest.** Ticking a set starts that exercise’s rest time. −15 / +15 / Skip. At zero: a beep (Web Audio), a full-screen banner, vibration where the browser supports it, and a notification if you turned that on.
 - **History.** Past workouts with date, duration, volume, best set, and PRs. Open a workout for every set. Share sends a plain-text summary (date, times, duration, and each set), or copies it if the phone has no share sheet. Calendar filters by day. Per-exercise history lives on the exercise page.
 - **Exercises.** Search, body part, category, A–Z index, custom exercises.

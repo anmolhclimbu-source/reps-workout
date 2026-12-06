@@ -136,8 +136,8 @@ export function StartScreen() {
                   <button
                     type="button"
                     className="absolute inset-0 rounded-2xl"
-                    aria-label={`Start ${template.name}`}
-                    onClick={() => begin({ kind: "template", id: template.id })}
+                    aria-label={`Preview ${template.name}`}
+                    onClick={() => router.push(`/template/preview?id=${template.id}`)}
                   />
                   <div className="pointer-events-none relative z-10 flex items-start justify-between gap-1">
                     <h3 className="text-[17px] leading-tight font-semibold">{template.name}</h3>
@@ -184,7 +184,7 @@ export function StartScreen() {
                     key={template.id}
                     type="button"
                     className="rounded-xl border border-border bg-card px-3 py-3 text-left"
-                    onClick={() => begin({ kind: "template", id: template.id })}
+                    onClick={() => router.push(`/template/preview?id=${template.id}`)}
                   >
                     <span className="font-semibold">{template.name}</span>
                     <span className="mt-1 block text-xs text-faint">Kept for history. Not in the current plan.</span>

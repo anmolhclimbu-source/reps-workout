@@ -7,12 +7,14 @@ import { Check, ChevronLeft, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
+import { ReplaceExerciseSheet } from "@/components/replace-exercise";
 import { ShareWorkoutButton } from "@/components/share-workout";
 import { SwipeSetRow } from "@/components/swipe-set-row";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCompactSet, formatDurationMs, formatElapsed, formatSet, formatVolume } from "@/lib/format";
+import { replaceWorkoutExercise } from "@/lib/replace";
 import {
   addedSet,
   bestSet,
@@ -47,6 +49,7 @@ export function WorkoutScreen() {
   const [now, setNow] = useState(() => Date.now());
   const [picker, setPicker] = useState(false);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
+  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [typePicker, setTypePicker] = useState<{ exerciseIndex: number; setIndex: number } | null>(null);
@@ -357,6 +360,11 @@ export function WorkoutScreen() {
           patch((current) => ({ ...current, exercises: moveItem(current.exercises, menuIndex, dir) }));
           setMenuIndex(null);
         }}
+        onReplace={() => {
+          if (menuIndex === null) return;
+          setReplaceIndex(menuIndex);
+          setMenuIndex(null);
+        }}
         onRemove={() => {
           if (menuIndex === null) return;
           const removed = workout.exercises[menuIndex]!;
@@ -368,6 +376,26 @@ export function WorkoutScreen() {
           setMenuIndex(null);
         }}
       />
+
+      {replaceIndex !== null && workout.exercises[replaceIndex] ? (
+        <ReplaceExerciseSheet
+          source={workout.exercises[replaceIndex]}
+          sourceName={exercises.find((item) => item.id === workout.exercises[replaceIndex]?.exerciseId)?.name ?? "Exercise"}
+          onClose={() => setReplaceIndex(null)}
+          onPick={(exerciseId, advisedKg) => {
+            const index = replaceIndex;
+            patch((current) => {
+              const entry = current.exercises[index];
+              if (!entry) return current;
+              const next = replaceWorkoutExercise(entry, exerciseId, advisedKg, newId);
+              const list = current.exercises.slice();
+              list.splice(index, 1, ...next);
+              return { ...current, exercises: list };
+            });
+            setReplaceIndex(null);
+          }}
+        />
+      ) : null}
 
       <Dialog open={finishOpen} onOpenChange={setFinishOpen}>
         <DialogContent showCloseButton={false}>
@@ -483,6 +511,7 @@ function ExerciseMenu({
   onClose,
   onChange,
   onMove,
+  onReplace,
   onRemove,
 }: {
   open: boolean;
@@ -491,6 +520,7 @@ function ExerciseMenu({
   onClose: () => void;
   onChange: (recipe: (exercise: WorkoutExercise) => WorkoutExercise) => void;
   onMove: (dir: -1 | 1) => void;
+  onReplace: () => void;
   onRemove: () => void;
 }) {
   if (!exercise) {
@@ -538,6 +568,9 @@ function ExerciseMenu({
             Move down
           </Button>
         </div>
+        <Button variant="outline" onClick={onReplace}>
+          Replace exercise
+        </Button>
         <Button variant="destructive" onClick={onRemove}>
           Remove exercise
         </Button>

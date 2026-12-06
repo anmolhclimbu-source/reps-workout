@@ -11,6 +11,10 @@
  *   Templates  — one row per exercise in a template
  *   Workouts   — one row per completed set
  *   Exercises  — custom exercises only
+ *   BodyWeights — one row per day: id, date (YYYY-MM-DD), kg, in_clothes (TRUE/FALSE)
+ *
+ * After pasting this file, run setup() once from the editor (Run ▶) to create
+ * the tabs and grant permission. Then Deploy → New deployment → Web app.
  *
  * Deploy as a web app: Execute as Me, Who has access: Anyone.
  * After every script edit, deploy a new version. The /exec URL stays the same.
@@ -21,11 +25,14 @@ var SECRET = "";
 var TEMPLATE_HEADERS = ["template_name", "order", "exercise", "sets", "reps", "weight_kg", "rest_s", "notes"];
 var WORKOUT_HEADERS = ["workout_id", "date", "template_name", "exercise", "set_no", "kg", "reps", "completed", "duration_min", "start_time", "end_time", "set_type"];
 var EXERCISE_HEADERS = ["name", "body_part", "category", "is_custom"];
+var BODY_WEIGHT_HEADERS = ["id", "date", "kg", "in_clothes"];
+var SCRIPT_VERSION = 2;
 
 function setup() {
   ensureSheet_("Templates", TEMPLATE_HEADERS);
   ensureSheet_("Workouts", WORKOUT_HEADERS);
   ensureSheet_("Exercises", EXERCISE_HEADERS);
+  ensureSheet_("BodyWeights", BODY_WEIGHT_HEADERS);
   var ss = SpreadsheetApp.getActive();
   var blank = ss.getSheetByName("Sheet1");
   if (blank && blank.getLastRow() <= 1 && ss.getSheets().length > 1) {
@@ -54,9 +61,14 @@ function handle_(params, body) {
     var action = (body && body.action) || params.action || "pull";
     var secret = (body && body.secret) || params.secret || "";
     if (!authorized_(secret)) return json_({ ok: false, error: "Bad sync secret." });
-    if (action === "ping") return json_({ ok: true, version: 1 });
+    if (action === "ping") return json_({ ok: true, version: SCRIPT_VERSION });
     if (action === "pull") {
-      return json_({ ok: true, templates: readObjects_("Templates", TEMPLATE_HEADERS), exercises: readObjects_("Exercises", EXERCISE_HEADERS) });
+      return json_({
+        ok: true,
+        templates: readObjects_("Templates", TEMPLATE_HEADERS),
+        exercises: readObjects_("Exercises", EXERCISE_HEADERS),
+        bodyWeights: readObjects_("BodyWeights", BODY_WEIGHT_HEADERS),
+      });
     }
     if (action === "hasWorkout") {
       var id = params.id || (body && body.id) || "";
@@ -64,6 +76,7 @@ function handle_(params, body) {
     }
     if (action === "pushWorkout") return json_(withLock_(function () { return pushWorkout_(body.rows || []); }));
     if (action === "pushTemplates") return json_(withLock_(function () { return writeAll_("Templates", TEMPLATE_HEADERS, body.rows || []); }));
+    if (action === "pushBodyWeights") return json_(withLock_(function () { return writeAll_("BodyWeights", BODY_WEIGHT_HEADERS, body.rows || []); }));
     if (action === "pushExercises") return json_(withLock_(function () { return writeAll_("Exercises", EXERCISE_HEADERS, body.rows || []); }));
     return json_({ ok: false, error: "Unknown action: " + action });
   } catch (err) {

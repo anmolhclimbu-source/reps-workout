@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { formatRelative } from "@/lib/format";
 import { activeWorkout, templateStamp } from "@/lib/logic";
 import { BodyWeightCard } from "@/components/body-weight-card";
+import { ExportReminder } from "@/components/export-reminder";
+import { DEFAULT_BUDGET_MIN, budgetForTemplate, shiftEndFrom } from "@/lib/session-time";
 import { useStore } from "@/lib/store";
 
 export function StartScreen() {
@@ -36,7 +38,15 @@ export function StartScreen() {
   }, [exercises, query, templates]);
 
   async function go(action: NonNullable<typeof pending> | { kind: "empty" } | { kind: "template"; id: string }) {
-    const id = action.kind === "empty" ? await startEmpty() : await startFromTemplate(action.id);
+    const startedAt = Date.now();
+    const shiftEndAt = settings.shiftEndDefault ? shiftEndFrom(startedAt, settings.shiftEndTime) : null;
+    const id =
+      action.kind === "empty"
+        ? await startEmpty({ budgetMin: DEFAULT_BUDGET_MIN, shiftEndAt })
+        : await startFromTemplate(action.id, {
+            budgetMin: budgetForTemplate(templates.find((t) => t.id === action.id)?.name ?? ""),
+            shiftEndAt,
+          });
     router.push(`/workout?id=${id}`);
   }
 
@@ -63,6 +73,7 @@ export function StartScreen() {
       <h1 className="text-[34px] leading-none font-bold tracking-tight">Start Workout</h1>
 
       <BodyWeightCard />
+      <ExportReminder />
 
       {searching ? (
         <Input

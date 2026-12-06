@@ -108,4 +108,39 @@ describe("runSync", () => {
     ).rejects.toThrow(/exec/);
     expect(fake.posts).toHaveLength(0);
   });
+
+  it("pushes the BodyWeights tab when an entry changed, and on the first sync", async () => {
+    const { seedBodyWeightEntries } = await import("./body-weight");
+    const fake = io({ get: () => ({ ok: true, templates: [], exercises: [] }) });
+    const result = await runSync(
+      {
+        settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec", lastSyncAt: 1 },
+        exercises: seed.exercises,
+        templates: [],
+        workouts: [],
+        outbox: [{ id: "bodyWeights", kind: "bodyWeights", createdAt: 1 }],
+        bodyWeights: seedBodyWeightEntries(),
+      },
+      fake.sheet,
+      2,
+    );
+    const push = fake.posts.find((post) => post.action === "pushBodyWeights");
+    expect(push?.rows).toHaveLength(2);
+    expect(result.clearOutboxIds).toContain("bodyWeights");
+
+    const first = io({ get: () => ({ ok: true, templates: [], exercises: [] }) });
+    await runSync(
+      {
+        settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec" },
+        exercises: seed.exercises,
+        templates: [],
+        workouts: [],
+        outbox: [],
+        bodyWeights: seedBodyWeightEntries(),
+      },
+      first.sheet,
+      2,
+    );
+    expect(first.posts.some((post) => post.action === "pushBodyWeights")).toBe(true);
+  });
 });

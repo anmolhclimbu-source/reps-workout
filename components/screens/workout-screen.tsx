@@ -16,6 +16,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { previousColumnText, previousFor, prefillKg } from "@/lib/history";
 import { formatDurationMs, formatElapsed, formatSet, formatVolume } from "@/lib/format";
 import { replaceWorkoutExercise } from "@/lib/replace";
+import { applyOverload, overloadFor } from "@/lib/overload";
+import { hhmmOf, remainingLabel, shiftEndFrom, timeStatus } from "@/lib/session-time";
+import { OverloadChip } from "@/components/screens/template-preview-screen";
+import { SessionTimeFields } from "@/components/session-time-fields";
 import {
   addedSet,
   bestSet,
@@ -44,13 +48,14 @@ export function WorkoutScreen() {
   const params = useSearchParams();
   const id = params.get("id");
   const router = useRouter();
-  const { workouts, exercises, patchWorkout, finishWorkout, discardWorkout } = useStore();
+  const { workouts, exercises, settings, patchWorkout, finishWorkout, discardWorkout } = useStore();
   const workout = workouts.find((w) => w.id === id) ?? null;
   const [now, setNow] = useState(() => Date.now());
   const [picker, setPicker] = useState(false);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [typePicker, setTypePicker] = useState<{ exerciseIndex: number; setIndex: number } | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
@@ -144,6 +149,8 @@ export function WorkoutScreen() {
     });
   }
 
+  const time = timeStatus({ now, startedAt: workout.startedAt, budgetMin: workout.budgetMin, shiftEndAt: workout.shiftEndAt });
+  const remaining = remainingLabel(time);
   const volume = workoutVolume(workout);
   const doneSets = completedSetCount(workout);
   const prs = prExerciseIds(workout, workouts);
@@ -162,12 +169,43 @@ export function WorkoutScreen() {
               onChange={(event) => patch((current) => ({ ...current, name: event.target.value }))}
               className="w-full bg-transparent text-xl font-bold outline-none"
             />
-            <div className="tabular text-sm text-faint">{formatElapsed(now - workout.startedAt)}</div>
+            <button
+              type="button"
+              className="tabular flex items-center gap-2 text-sm text-faint"
+              aria-label="Session time. Tap to change the budget or stop time."
+              onClick={() => setTimeOpen(true)}
+            >
+              <span>{formatElapsed(now - workout.startedAt)}</span>
+              {remaining ? (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-xs font-semibold",
+                    time.budget === "over" ? "bg-destructive text-white" : time.budget === "soft" ? "bg-amber-400 text-black" : "bg-deep text-foreground",
+                  )}
+                >
+                  {remaining}
+                </span>
+              ) : (
+                <span className="text-xs text-gym">Set time</span>
+              )}
+              {workout.shiftEndAt ? <span className="text-xs">stop {hhmmOf(workout.shiftEndAt)}</span> : null}
+            </button>
           </div>
           <button type="button" className="px-2 text-base font-semibold text-gym" onClick={() => setFinishOpen(true)}>
             Finish
           </button>
         </div>
+        {time.message ? (
+          <div
+            role="alert"
+            className={cn(
+              "mt-2 rounded-xl px-3 py-2 text-sm font-semibold",
+              time.tone === "alert" ? "bg-destructive text-white" : "bg-amber-400 text-black",
+            )}
+          >
+            {time.message}
+          </div>
+        ) : null}
       </header>
 
       {workout.exercises.length === 0 ? (
@@ -189,6 +227,28 @@ export function WorkoutScreen() {
                   </Link>
                   <p className="text-sm text-faint">Rest {exercise.restS}s</p>
                   {exercise.notes ? <p className="mt-1 text-sm text-muted-foreground">{exercise.notes}</p> : null}
+                  {exercise.overload !== "ignored" && !exercise.sets.some((set) => set.completed) ? (
+                    (() => {
+                      const suggestion = overloadFor({
+                        exerciseId: exercise.exerciseId,
+                        repsTarget: exercise.sets.find((set) => set.repsTarget)?.repsTarget ?? null,
+                        exercises,
+                        workouts,
+                        before: workout.startedAt,
+                      });
+                      if (!suggestion) return null;
+                      return (
+                        <OverloadChip
+                          suggestion={suggestion}
+                          choice={exercise.overload}
+                          onAccept={(kg) =>
+                            updateExercise(exerciseIndex, (entry) => ({ ...entry, overload: "accepted", sets: applyOverload(entry.sets, kg) }))
+                          }
+                          onIgnore={() => updateExercise(exerciseIndex, (entry) => ({ ...entry, overload: "ignored" }))}
+                        />
+                      );
+                    })()
+                  ) : null}
                 </div>
                 <button
                   type="button"
@@ -406,6 +466,17 @@ export function WorkoutScreen() {
         />
       ) : null}
 
+      <SessionTimeDialog
+        open={timeOpen}
+        workout={workout}
+        defaultTime={settings.shiftEndTime}
+        onClose={() => setTimeOpen(false)}
+        onSave={(budgetMin, shiftEndAt) => {
+          patch((current) => ({ ...current, budgetMin: budgetMin > 0 ? budgetMin : undefined, shiftEndAt }));
+          setTimeOpen(false);
+        }}
+      />
+
       <Dialog open={finishOpen} onOpenChange={setFinishOpen}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
@@ -592,4 +663,57 @@ function ExerciseMenu({
 function bestLine(exercise: WorkoutExercise): string {
   const top = bestSet(exercise.sets);
   return top ? formatSet(top.kg, top.reps) : "nothing ticked yet";
+}
+
+function SessionTimeDialog({
+  open,
+  workout,
+  defaultTime,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  workout: Workout;
+  defaultTime: string;
+  onClose: () => void;
+  onSave: (budgetMin: number, shiftEndAt: number | null) => void;
+}) {
+  const [budget, setBudget] = useState(workout.budgetMin ?? 0);
+  const [shiftOn, setShiftOn] = useState(workout.shiftEndAt != null);
+  const [shiftTime, setShiftTime] = useState(workout.shiftEndAt != null ? hhmmOf(workout.shiftEndAt) : defaultTime);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    // Reload the saved values each time the dialog opens.
+    setWasOpen(open);
+    if (open) {
+      setBudget(workout.budgetMin ?? 0);
+      setShiftOn(workout.shiftEndAt != null);
+      setShiftTime(workout.shiftEndAt != null ? hhmmOf(workout.shiftEndAt) : defaultTime);
+    }
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent className="max-w-[min(100%-2rem,28rem)] rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>Session time</DialogTitle>
+        </DialogHeader>
+        <SessionTimeFields
+          budgetMin={budget}
+          onBudget={setBudget}
+          shiftOn={shiftOn}
+          onShiftOn={setShiftOn}
+          shiftTime={shiftTime}
+          onShiftTime={setShiftTime}
+        />
+        <Button className="h-12 font-bold" onClick={() => onSave(budget, shiftOn ? shiftEndFrom(workout.startedAt, shiftTime) : null)}>
+          Save
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
 }

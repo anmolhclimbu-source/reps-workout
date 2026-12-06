@@ -85,6 +85,8 @@ export interface WorkoutExercise {
   restS: number;
   notes: string;
   sets: WorkoutSet[];
+  /** Progressive-overload chip: accepted or ignored for this session. */
+  overload?: "accepted" | "ignored";
 }
 
 export interface RestState {
@@ -103,6 +105,10 @@ export interface Workout {
   finishedAt: number | null;
   /** Recorded when the workout is saved, in whole minutes. */
   durationMin?: number;
+  /** Planned session length in minutes. Missing means no budget. */
+  budgetMin?: number;
+  /** Hard stop for a work-night session, ms. Null or missing means off. */
+  shiftEndAt?: number | null;
   exercises: WorkoutExercise[];
   rest: RestState | null;
 }
@@ -121,6 +127,16 @@ export interface Settings {
   targetWeightKg: number;
   /** Goal date as YYYY-MM-DD. */
   targetWeightDate: string;
+  /** Default "shift night" end time, HH:MM. */
+  shiftEndTime: string;
+  /** Whether new sessions start with the shift end warning on. */
+  shiftEndDefault: boolean;
+  /** Last JSON export, ms. Null when never exported. */
+  lastExportAt: number | null;
+  /** Hide the export reminder until this time, ms. */
+  exportSnoozeUntil: number | null;
+  /** navigator.storage.persist() has been asked on this phone. */
+  persistAsked: boolean;
 }
 
 export interface BodyWeightEntry {
@@ -132,7 +148,7 @@ export interface BodyWeightEntry {
 
 export interface OutboxItem {
   id: string;
-  kind: "templates" | "exercises" | "workout";
+  kind: "templates" | "exercises" | "workout" | "bodyWeights";
   workoutId?: string;
   createdAt: number;
 }
@@ -178,4 +194,11 @@ export interface ExerciseRow {
   body_part: string;
   category: string;
   is_custom: "TRUE" | "FALSE";
+}
+
+export interface BodyWeightRow {
+  id: string;
+  date: string;
+  kg: number;
+  in_clothes: "TRUE" | "FALSE";
 }

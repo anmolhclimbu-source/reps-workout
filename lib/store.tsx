@@ -27,8 +27,10 @@ import {
   normalizePositions,
   parseBackup,
   workoutAsTemplate,
+  type StartOptions,
 } from "./logic";
-import { upsertBodyWeight } from "./body-weight";
+import { localNoon, upsertBodyWeight } from "./body-weight";
+import { requestPersistence } from "./safety";
 import { buildSeed } from "./seed";
 import { createSheetIo, runSync } from "./sync";
 import type { BackupFile, BodyWeightEntry, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
@@ -50,8 +52,8 @@ interface StoreValue extends StoreSnapshot {
   exerciseById: (id: string) => Exercise | undefined;
   saveWorkout: (workout: Workout) => Promise<void>;
   patchWorkout: (id: string, recipe: (workout: Workout) => Workout) => Promise<void>;
-  startEmpty: () => Promise<string>;
-  startFromTemplate: (templateId: string) => Promise<string>;
+  startEmpty: (options?: StartOptions) => Promise<string>;
+  startFromTemplate: (templateId: string, options?: StartOptions) => Promise<string>;
   finishWorkout: (id: string) => Promise<void>;
   discardWorkout: (id: string) => Promise<void>;
   deleteWorkout: (id: string) => Promise<void>;
@@ -70,6 +72,10 @@ interface StoreValue extends StoreSnapshot {
   testConnection: (url: string, secret: string) => Promise<string>;
   bodyWeights: BodyWeightEntry[];
   logBodyWeight: (kg: number, inClothes: boolean, recordedAt?: number) => Promise<void>;
+  saveBodyWeight: (input: { date: string; kg: number; inClothes: boolean; replacingId?: string }) => Promise<void>;
+  deleteBodyWeight: (id: string) => Promise<void>;
+  markExported: () => Promise<void>;
+  snoozeExport: (days: number) => Promise<void>;
   updateTargetWeight: (kg: number, date?: string) => Promise<void>;
 }
 
@@ -157,6 +163,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (cancel) return;
         apply(state);
         setReady(true);
+        if (!state.settings.persistAsked) {
+          // First launch: ask the browser not to evict the log. Recorded so it is asked once.
+          void requestPersistence().finally(() => {
+            const next = { ...dataRef.current.settings, persistAsked: true };
+            dataRef.current = { ...dataRef.current, settings: next };
+            setSettings(next);
+            void putSettings(next).catch(() => undefined);
+          });
+        }
         if (state.settings.sheetUrl && isAppsScriptUrl(state.settings.sheetUrl)) {
           void syncNow();
         }
@@ -199,6 +214,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     await writeWorkout(recipe(current));
   }, [writeWorkout]);
 
+  const writeBodyWeights = useCallback(
+    async (next: BodyWeightEntry[]) => {
+      dataRef.current = { ...dataRef.current, bodyWeights: next };
+      setBodyWeights(next);
+      await replaceBodyWeights(next);
+      if (dataRef.current.settings.sheetUrl) {
+        await enqueue({ id: "bodyWeights", kind: "bodyWeights", createdAt: Date.now() });
+        await syncNow();
+      }
+    },
+    [enqueue, syncNow],
+  );
+
   const value = useMemo<StoreValue>(() => {
     return {
       ready,
@@ -214,21 +242,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       exerciseById: (id) => exercises.find((e) => e.id === id),
       saveWorkout,
       patchWorkout,
-      async startEmpty() {
+      async startEmpty(options?: StartOptions) {
         if (activeWorkout(dataRef.current.workouts)) {
           throw new Error("Finish or discard the workout in progress first.");
         }
-        const workout = buildEmptyWorkout(Date.now(), newId());
+        const workout = buildEmptyWorkout(Date.now(), newId(), "Workout", options);
         await saveWorkout(workout);
         return workout.id;
       },
-      async startFromTemplate(templateId: string) {
+      async startFromTemplate(templateId: string, options?: StartOptions) {
         if (activeWorkout(dataRef.current.workouts)) {
           throw new Error("Finish or discard the workout in progress first.");
         }
         const template = dataRef.current.templates.find((t) => t.id === templateId);
         if (!template) throw new Error("That template is gone.");
-        const workout = buildWorkoutFromTemplate(template, dataRef.current.workouts, Date.now(), newId(), dataRef.current.exercises);
+        const workout = buildWorkoutFromTemplate(template, dataRef.current.workouts, Date.now(), newId(), dataRef.current.exercises, options);
         await saveWorkout(workout);
         return workout.id;
       },
@@ -378,9 +406,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       async logBodyWeight(kg: number, inClothes: boolean, recordedAt = Date.now()) {
         const next = upsertBodyWeight(dataRef.current.bodyWeights, { kg, inClothes, recordedAt });
-        dataRef.current = { ...dataRef.current, bodyWeights: next };
-        setBodyWeights(next);
-        await replaceBodyWeights(next);
+        await writeBodyWeights(next);
+      },
+      async saveBodyWeight(input) {
+        const recordedAt = localNoon(input.date);
+        if (!Number.isFinite(recordedAt)) throw new Error("Pick a date.");
+        if (!(input.kg > 0) || input.kg > 400) throw new Error("Enter a weight in kg.");
+        const base = input.replacingId
+          ? dataRef.current.bodyWeights.filter((entry) => entry.id !== input.replacingId)
+          : dataRef.current.bodyWeights;
+        await writeBodyWeights(upsertBodyWeight(base, { kg: input.kg, inClothes: input.inClothes, recordedAt }));
+      },
+      async deleteBodyWeight(id: string) {
+        await writeBodyWeights(dataRef.current.bodyWeights.filter((entry) => entry.id !== id));
+      },
+      async markExported() {
+        const next = { ...dataRef.current.settings, lastExportAt: Date.now(), exportSnoozeUntil: null };
+        dataRef.current = { ...dataRef.current, settings: next };
+        setSettings(next);
+        await putSettings(next);
+      },
+      async snoozeExport(days: number) {
+        const next = { ...dataRef.current.settings, exportSnoozeUntil: Date.now() + days * 86_400_000 };
+        dataRef.current = { ...dataRef.current, settings: next };
+        setSettings(next);
+        await putSettings(next);
       },
       async updateTargetWeight(kg: number, date?: string) {
         const next = {
@@ -436,7 +486,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return `Connected. Script version ${result.version ?? 1}.`;
       },
     };
-  }, [apply, bodyWeights, dbError, enqueue, exercises, outbox, patchWorkout, ready, saveWorkout, settings, syncMessage, syncNow, syncing, templates, workouts]);
+  }, [apply, bodyWeights, writeBodyWeights, dbError, enqueue, exercises, outbox, patchWorkout, ready, saveWorkout, settings, syncMessage, syncNow, syncing, templates, workouts]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

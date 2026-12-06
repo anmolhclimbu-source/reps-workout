@@ -89,6 +89,8 @@ export const COACH_BASELINES: readonly CoachBaseline[] = [
   { names: ["Hip Adductor (Machine)", "Hip Adductor"], kg: 85 },
   { names: ["Cable Crunch", "Cable Crunch (Cable)"], kg: 23.75 },
   { names: ["Chest Press (Machine)", "Machine chest press"], kg: 60 },
+  // Feeler: total including the bar. His template used to say 50.
+  { names: ["Incline Smith Press", "Smith Incline Press", "Smith incline press"], kg: 40 },
 ];
 
 /** Case, spacing and punctuation do not matter: "Iso-Lateral" equals "iso lateral". */

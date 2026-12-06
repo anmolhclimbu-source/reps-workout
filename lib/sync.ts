@@ -1,6 +1,6 @@
 import { isAppsScriptUrl } from "./logic";
-import { applyRemoteExercises, applyRemoteTemplates, exercisesToRows, retainArchivedTemplates, templatesToRows, workoutToRows } from "./sheet";
-import type { Exercise, ExerciseRow, OutboxItem, Settings, Template, TemplateRow, Workout } from "./types";
+import { applyRemoteExercises, applyRemoteTemplates, bodyWeightsToRows, exercisesToRows, retainArchivedTemplates, templatesToRows, workoutToRows } from "./sheet";
+import type { BodyWeightEntry, Exercise, ExerciseRow, OutboxItem, Settings, Template, TemplateRow, Workout } from "./types";
 
 export interface PullBody {
   ok?: boolean;
@@ -22,6 +22,7 @@ export interface SyncState {
   templates: Template[];
   workouts: Workout[];
   outbox: OutboxItem[];
+  bodyWeights?: BodyWeightEntry[];
 }
 
 export interface SyncResult {
@@ -151,6 +152,13 @@ export async function runSync(state: SyncState, io: SheetIo, now: number): Promi
   if (outbox.some((entry) => entry.kind === "exercises")) {
     await io.post({ action: "pushExercises", secret, rows: exercisesToRows(exercises) });
     cleared.push("exercises");
+  }
+  // Body weights: the phone is the source of truth, so the tab is rewritten whole.
+  // Also sent on the very first sync so a new sheet starts with his log.
+  const bodyWeights = state.bodyWeights ?? [];
+  if (outbox.some((entry) => entry.kind === "bodyWeights") || (settings.lastSyncAt == null && bodyWeights.length > 0)) {
+    await io.post({ action: "pushBodyWeights", secret, rows: bodyWeightsToRows(bodyWeights) });
+    if (outbox.some((entry) => entry.kind === "bodyWeights")) cleared.push("bodyWeights");
   }
 
   const pull = await io.get({ action: "pull", secret });

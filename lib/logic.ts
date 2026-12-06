@@ -3,6 +3,7 @@ import { previousFor, prefillKg, prefillReps } from "./history";
 import type {
   BackupFile,
   BodyPart,
+  BodyWeightEntry,
   Category,
   Exercise,
   SetType,
@@ -60,6 +61,11 @@ export function defaultSettings(): Settings {
     dataVersion: 0,
     targetWeightKg: DEFAULT_TARGET_WEIGHT_KG,
     targetWeightDate: DEFAULT_TARGET_DATE,
+    shiftEndTime: "21:30",
+    shiftEndDefault: false,
+    lastExportAt: null,
+    exportSnoozeUntil: null,
+    persistAsked: false,
   };
 }
 
@@ -354,12 +360,24 @@ export function templateStamp(template: Template, workouts: Workout[]): number {
   return latest;
 }
 
+export interface StartOptions {
+  budgetMin?: number;
+  shiftEndAt?: number | null;
+  /** Template exercise id → accepted kg, or "ignored". */
+  overloads?: Record<string, number | "ignored">;
+}
+
+function acceptOverloadSets(sets: WorkoutSet[], kg: number): WorkoutSet[] {
+  return sets.map((set) => (set.completed || isWarmup(set) || setTypeOf(set) === "drop" ? set : { ...set, kg }));
+}
+
 export function buildWorkoutFromTemplate(
   template: Template,
   history: Workout[],
   now: number,
   id: string,
   exercises: Exercise[] = [],
+  options: StartOptions = {},
 ): Workout {
   return {
     id,
@@ -368,33 +386,41 @@ export function buildWorkoutFromTemplate(
     startedAt: now,
     finishedAt: null,
     rest: null,
+    ...(options.budgetMin && options.budgetMin > 0 ? { budgetMin: options.budgetMin } : {}),
+    shiftEndAt: options.shiftEndAt ?? null,
     exercises: template.exercises.map((ex) => {
       const previous = previousFor(ex.exerciseId, now, history, exercises);
       const logged = previous?.origin === "log" ? previous.sets : null;
       const fallbackKg = prefillKg(previous, 0, ex.weightKg);
       const fallbackReps = prefillReps(previous, 0, ex.reps);
-      return {
+      const sets = makeSets(
+        ex.sets,
+        fallbackKg,
+        fallbackReps,
+        logged,
+        [],
+        {
+          repsTarget: repsLabel(ex),
+          lastSetToFailure: ex.lastSetToFailure === true,
+        },
+      );
+      const choice = options.overloads?.[ex.id];
+      const entry: WorkoutExercise = {
         id: newId(),
         exerciseId: ex.exerciseId,
         restS: ex.restS,
         notes: ex.notes,
-        sets: makeSets(
-          ex.sets,
-          fallbackKg,
-          fallbackReps,
-          logged,
-          [],
-          {
-            repsTarget: repsLabel(ex),
-            lastSetToFailure: ex.lastSetToFailure === true,
-          },
-        ),
+        // Accepting only changes this session's prefill. The template is untouched.
+        sets: typeof choice === "number" ? acceptOverloadSets(sets, choice) : sets,
       };
+      if (typeof choice === "number") entry.overload = "accepted";
+      else if (choice === "ignored") entry.overload = "ignored";
+      return entry;
     }),
   };
 }
 
-export function buildEmptyWorkout(now: number, id: string, name = "Workout"): Workout {
+export function buildEmptyWorkout(now: number, id: string, name = "Workout", options: StartOptions = {}): Workout {
   return {
     id,
     name,
@@ -403,6 +429,8 @@ export function buildEmptyWorkout(now: number, id: string, name = "Workout"): Wo
     finishedAt: null,
     exercises: [],
     rest: null,
+    ...(options.budgetMin && options.budgetMin > 0 ? { budgetMin: options.budgetMin } : {}),
+    shiftEndAt: options.shiftEndAt ?? null,
   };
 }
 
@@ -559,6 +587,22 @@ function normalizeWorkout(w: Workout): Workout {
   };
 }
 
+function cleanBodyWeights(raw: unknown[]): BodyWeightEntry[] {
+  const out: BodyWeightEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as Partial<BodyWeightEntry>;
+    if (typeof entry.kg !== "number" || !(entry.kg > 0) || typeof entry.recordedAt !== "number") continue;
+    out.push({
+      id: typeof entry.id === "string" && entry.id ? entry.id : `bw-${entry.recordedAt}`,
+      kg: Math.round(entry.kg * 10) / 10,
+      recordedAt: entry.recordedAt,
+      inClothes: entry.inClothes === true,
+    });
+  }
+  return out;
+}
+
 export function parseBackup(raw: string): { ok: true; data: BackupFile } | { ok: false; error: string } {
   let parsed: unknown;
   try {
@@ -603,7 +647,8 @@ export function parseBackup(raw: string): { ok: true; data: BackupFile } | { ok:
       })),
       workouts: obj.workouts.map((w) => normalizeWorkout(w)),
       settings: { ...defaultSettings(), ...(obj.settings ?? {}) },
-      bodyWeights: Array.isArray(obj.bodyWeights) ? obj.bodyWeights : undefined,
+      // Older backups have no body weights: leave the phone's entries alone.
+      bodyWeights: Array.isArray(obj.bodyWeights) ? cleanBodyWeights(obj.bodyWeights) : undefined,
     },
   };
 }

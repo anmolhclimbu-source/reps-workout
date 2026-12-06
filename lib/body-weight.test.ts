@@ -70,3 +70,26 @@ describe("body-weight store", () => {
     expect(DEFAULT_TARGET_WEIGHT_KG).toBe(72);
   });
 });
+
+describe("body weights in backups and the sheet", () => {
+  it("round-trips through a JSON backup and keeps older backups working", async () => {
+    const { parseBackup } = await import("./logic");
+    const { buildSeed } = await import("./seed");
+    const seed = buildSeed();
+    const base = { version: 1, exportedAt: "2026-12-06T00:00:00.000Z", exercises: seed.exercises, templates: [], workouts: [], settings: {} };
+    const withWeights = parseBackup(JSON.stringify({ ...base, bodyWeights: seedBodyWeightEntries() }));
+    expect(withWeights.ok && withWeights.data.bodyWeights?.map((e) => e.kg)).toEqual([80.2, 79.9]);
+    const old = parseBackup(JSON.stringify(base));
+    expect(old.ok && old.data.bodyWeights).toBeUndefined();
+    const junk = parseBackup(JSON.stringify({ ...base, bodyWeights: [{ kg: "x" }, { kg: 80, recordedAt: 5 }] }));
+    expect(junk.ok && junk.data.bodyWeights).toEqual([{ id: "bw-5", kg: 80, recordedAt: 5, inClothes: false }]);
+  });
+
+  it("writes one sheet row per day with the clothes flag", async () => {
+    const { bodyWeightsToRows } = await import("./sheet");
+    expect(bodyWeightsToRows(seedBodyWeightEntries())).toEqual([
+      { id: "bw-2026-11-27", date: "2026-11-27", kg: 80.2, in_clothes: "TRUE" },
+      { id: "bw-2026-12-06", date: "2026-12-06", kg: 79.9, in_clothes: "TRUE" },
+    ]);
+  });
+});

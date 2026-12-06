@@ -20,7 +20,7 @@ export const COACH_NEW_EXERCISES: { name: string; bodyPart: BodyPart; category: 
 
 export const ARCHIVED_TEMPLATE_NAMES = ["Push Day", "Pull Day", "Legs And Abs"] as const;
 
-export const DATA_VERSION = 4;
+export const DATA_VERSION = 5;
 
 type CoachRow = {
   template: string;
@@ -35,7 +35,7 @@ type CoachRow = {
 
 /** The coach's plan, one row per exercise. Reps stay as written, including ranges. */
 export const COACH_ROWS: CoachRow[] = [
-  { template: "Upper Full", order: 1, exercise: "Incline Smith Press", sets: 4, reps: "8-10", kg: 50, rest: 90, notes: "Bench ~30 deg" },
+  { template: "Upper Full", order: 1, exercise: "Incline Smith Press", sets: 4, reps: "8-10", kg: 40, rest: 90, notes: "Bench ~30 deg" },
   { template: "Upper Full", order: 2, exercise: "Lat Pulldown", sets: 3, reps: "10-12", kg: 54, rest: 90, notes: "Straps if grip fails; machine jumps 54->61" },
   { template: "Upper Full", order: 3, exercise: "Chest Press (Machine)", sets: 3, reps: "7-8", kg: 50, rest: 90, notes: "Neutral grip for wrists" },
   { template: "Upper Full", order: 4, exercise: "Seated Cable Row", sets: 3, reps: "10", kg: 50, rest: 90, notes: "Straps ok; 1s squeeze" },
@@ -50,7 +50,7 @@ export const COACH_ROWS: CoachRow[] = [
   { template: "Lower Full", order: 5, exercise: "Leg Extension", sets: 3, reps: "10-12", kg: 65, rest: 60, notes: "" },
   { template: "Lower Full", order: 6, exercise: "Hip Adductor", sets: 2, reps: "12-15", kg: 92.5, rest: 60, notes: "" },
   { template: "Lower Full", order: 7, exercise: "Cable Crunch", sets: 2, reps: "10-12", kg: 23.75, rest: 60, notes: "Ribs down, controlled" },
-  { template: "Upper Short", order: 1, exercise: "Incline Smith Press", sets: 3, reps: "8-10", kg: 50, rest: 90, notes: "Hard stop 21:30" },
+  { template: "Upper Short", order: 1, exercise: "Incline Smith Press", sets: 3, reps: "8-10", kg: 40, rest: 90, notes: "Hard stop 21:30" },
   { template: "Upper Short", order: 2, exercise: "Lat Pulldown", sets: 3, reps: "10-12", kg: 54, rest: 90, notes: "Straps" },
   { template: "Upper Short", order: 3, exercise: "Seated Cable Row", sets: 2, reps: "10", kg: 50, rest: 90, notes: "" },
   { template: "Upper Short", order: 4, exercise: "Cable Lateral Raise", sets: 2, reps: "13-15", kg: 6.25, rest: 60, notes: "" },
@@ -159,4 +159,31 @@ export function ensureSwapExercises(exercises: Exercise[]): { exercises: Exercis
     changed = true;
   }
   return { exercises: list, changed };
+}
+
+/** Coach's template ids whose Incline Smith Press default moved from 50 kg to a 40 kg feeler. */
+export const INCLINE_SMITH_TEMPLATE_IDS = ["tpl-upper-full", "tpl-upper-short"] as const;
+
+/**
+ * Version 5: Incline Smith Press default 50 → 40 kg in Coach's Upper templates.
+ * Only touches the value if it is still the old 50, so his own edits stay.
+ */
+export function lowerInclineSmithDefault(templates: Template[], exercises: Exercise[], now: number): { templates: Template[]; changed: boolean } {
+  const smithIds = new Set(exercises.filter((e) => e.name.trim().toLowerCase() === "incline smith press").map((e) => e.id));
+  let changed = false;
+  const next = templates.map((template) => {
+    if (!(INCLINE_SMITH_TEMPLATE_IDS as readonly string[]).includes(template.id)) return template;
+    let touched = false;
+    const rows = template.exercises.map((row) => {
+      if (smithIds.has(row.exerciseId) && row.weightKg === 50) {
+        touched = true;
+        return { ...row, weightKg: 40 };
+      }
+      return row;
+    });
+    if (!touched) return template;
+    changed = true;
+    return { ...template, exercises: rows, updatedAt: now };
+  });
+  return { templates: next, changed };
 }

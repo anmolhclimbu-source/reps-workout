@@ -23,11 +23,15 @@ npx serve out
 ## What’s on the phone
 
 - **Start.** Resume an open workout, or start an empty one. Tapping a template opens a preview (planned sets, and the last weights you logged) before Start workout begins the session. Templates can be created, edited, duplicated, and deleted.
+- **Body weight.** A card at the top of Start shows the latest weight, a 7-day average, the change per week, and the target (72 kg by 11 Feb 2027 by default). Tap it to log a weight for any date (kg to one decimal, in clothes or stripped), and to edit or delete past entries.
+- **Time budget.** Each session has a plan: Short templates 30 min, Full 75 min, others 60. Change it in the template preview or by tapping the timer during a workout. The header shows minutes left; an amber banner appears at 80% and a red one once you are over. An optional shift-night stop (default 21:30) warns 15 and 5 minutes before and once it has passed. Both are saved with the session.
+- **Progressive overload.** If every working set last time (not warm-ups or drop sets) reached the top of the rep range at one weight, the preview and the workout card offer +2.5 kg (compound lifts) or +1.25 kg (isolation and cable). Accept changes only this session’s prefilled weights; the template is never rewritten.
 - **Workout.** Elapsed timer, previous performance beside each set, editable kg and reps, tick to complete. Add, remove, reorder, or replace exercises while you train. Replace keeps sets you already ticked on the old exercise. Swipe a set left for Delete (a full swipe deletes it), or choose Delete set from the set badge. Remaining sets renumber, warm-ups stay out of that count, and Undo puts the set back. Deleting the last set leaves the exercise in place. Finish saves the session.
 - **Rest.** Ticking a set starts that exercise’s rest time. −15 / +15 / Skip. At zero: a beep (Web Audio), a full-screen banner, vibration where the browser supports it, and a notification if you turned that on.
 - **History.** Past workouts with date, duration, volume, best set, and PRs. Open a workout for every set. Share sends a plain-text summary (date, times, duration, and each set), or copies it if the phone has no share sheet. Calendar filters by day. Per-exercise history lives on the exercise page.
 - **Exercises.** Search, body part, category, A–Z index, custom exercises.
-- **Settings.** Sheet sync, beep, screen wake lock, JSON backup, reset.
+- **Settings.** Sheet sync, beep, screen wake lock, shift-night stop default, storage check, JSON backup, reset.
+- **Data safety.** On first launch the app asks the browser to keep its storage (`navigator.storage.persist()`); Settings → Check storage shows whether that was granted. Every 14 days Start shows a reminder to export a JSON backup (Export now, Snooze 3 days, or Dismiss for 14 days).
 
 The first launch, and the next open of an existing install, keeps every past workout and archives Push Day, Pull Day, and Legs And Abs. The current plan is Upper Full, Lower Full, Upper Short, and Lower Short. Rep targets can be a range such as 8–10. The last set of each of those exercises is to failure. A few coach names map onto lifts already in the library (Lat Pulldown, Seated Cable Row, Cable Lateral Raise, Face Pull, Leg Press, Leg Extension, Hip Adductor) so the previous session still shows. Incline Smith Press and Seated Leg Curl are added. Archived templates stay on the phone under Archived on the Start screen.
 
@@ -71,7 +75,7 @@ Leave `SECRET` as `""`, or set a private string.
 
 ### 3. Create the tabs
 
-In the script editor, select `setup` and Run. Approve the permissions. This creates three tabs and a frozen header row, and deletes an empty `Sheet1`.
+In the script editor, select `setup` and Run. Approve the permissions. This creates four tabs (Templates, Workouts, Exercises, BodyWeights) and a frozen header row, and deletes an empty `Sheet1`.
 
 ### 4. Deploy the web app
 
@@ -95,6 +99,7 @@ What happens:
 - If the Templates tab is empty, the phone uploads its templates instead of wiping them.
 - Saving a template on the phone uploads the whole Templates tab (last writer wins).
 - Finishing a workout appends one row per **completed** set. Pushing the same workout again replaces that `workout_id`, so retries do not duplicate rows.
+- Logging, editing, or deleting a body weight rewrites the whole **BodyWeights** tab from the phone (the phone is the source of truth). The first sync after connecting uploads any entries already on the phone.
 - The phone does not import workout rows. Editing the Workouts tab does not change the phone. Deleting a workout on the phone does not delete sheet rows that were already written.
 
 Unknown exercise names in a template become custom exercises (body part Full Body, category guessed from a trailing `(Barbell)` / `(Dumbbell)` / `(Machine)` / `(Cable)` and so on). Built-in library rows are not rewritten by the Exercises tab.
@@ -122,6 +127,14 @@ Do not rename the headers. An assistant can add, edit, and delete rows directly.
 | --- | --- | --- | --- |
 | Landmine Press | Shoulders | Barbell | TRUE |
 
+**BodyWeights** — one row per day, written by the phone. `in_clothes` is `TRUE` or `FALSE`. Edit weights on the phone, not here: the next push overwrites the tab.
+
+| id | date | kg | in_clothes |
+| --- | --- | --- | --- |
+| bw-2026-12-06 | 2026-12-06 | 79.9 | TRUE |
+
+If the sheet was set up with an older script, paste the new `Code.gs`, run `setup` once more (it only adds the missing tab), and deploy a new version.
+
 `body_part` is one of: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Legs, Glutes, Calves, Core, Full Body, Cardio.
 
 `category` is one of: Barbell, Dumbbell, Machine, Cable, Smith, Kettlebell, Band, Bodyweight, Cardio, Other.
@@ -134,7 +147,7 @@ If you and the phone edit Templates at the same time, the last successful write 
 
 ## JSON backup
 
-Settings → Export JSON downloads `reps-backup-YYYY-MM-DD.json` (version 1: exercises, templates, workouts, settings). Import replaces the log on that phone. The file contains the sheet URL and secret when those are set.
+Settings → Export JSON downloads `reps-backup-YYYY-MM-DD.json` (version 1: exercises, templates, workouts, body weights, settings). Import replaces the log on that phone. Older backups without body weights still import, and keep the body weights already on the phone. The file contains the sheet URL and secret when those are set.
 
 ## Deploy for free
 

@@ -5,6 +5,7 @@ import {
   canonicalExerciseName,
   ensureCoachExercises,
   ensureSwapExercises,
+  lowerInclineSmithDefault,
 } from "./coach";
 import { withSeededBodyWeights, DEFAULT_TARGET_DATE, DEFAULT_TARGET_WEIGHT_KG } from "./body-weight";
 import { durationMinutes, setTypeOf } from "./logic";
@@ -43,6 +44,7 @@ function tagSetTypes(workouts: Workout[]): Workout[] {
  * Version 2 records a set type on every set. Old toFailure flags become failure.
  * Version 3 adds the exercises Coach's swap list needs.
  * Version 4 seeds the body-weight log (if empty) and the 72 kg target.
+ * Version 5 moves the Incline Smith Press default from 50 to a 40 kg feeler.
  */
 export function migrateAppState<T extends MigratableState>(state: T, now: number): MigrationResult<T> {
   let current = state;
@@ -74,9 +76,23 @@ export function migrateAppState<T extends MigratableState>(state: T, now: number
       ...current.settings,
       targetWeightKg: current.settings.targetWeightKg || DEFAULT_TARGET_WEIGHT_KG,
       targetWeightDate: current.settings.targetWeightDate || DEFAULT_TARGET_DATE,
-      dataVersion: DATA_VERSION,
+      dataVersion: 4,
     };
     current = { ...current, bodyWeights: seeded.entries, settings };
+    changed = true;
+  }
+  if ((current.settings.dataVersion ?? 0) < 5) {
+    const smith = lowerInclineSmithDefault(current.templates, current.exercises, now);
+    const outbox =
+      smith.changed && !current.outbox.some((item) => item.id === "templates")
+        ? [...current.outbox, { id: "templates", kind: "templates" as const, createdAt: now }]
+        : current.outbox;
+    current = {
+      ...current,
+      templates: smith.templates,
+      outbox,
+      settings: { ...current.settings, dataVersion: DATA_VERSION },
+    };
     changed = true;
   }
   return { state: current, changed };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import {
   formatEntryDate,
   formatTargetDate,
   localDateIso,
+  localNoon,
   roundKg,
 } from "@/lib/body-weight";
 import { formatKg } from "@/lib/format";
@@ -44,7 +45,7 @@ export function BodyWeightCard() {
         type="button"
         onClick={() => setOpen(true)}
         className="mt-5 w-full rounded-2xl border border-border bg-card p-4 text-left"
-        aria-label="Body weight. Tap to log or edit your target."
+        aria-label="Body weight. Tap to log, edit entries, or change your target."
       >
         {empty ? (
           <>
@@ -81,101 +82,224 @@ export function BodyWeightCard() {
 }
 
 function BodyWeightDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { bodyWeights, settings, logBodyWeight, updateTargetWeight } = useStore();
-  const today = localDateIso();
-  const todays = bodyWeights.find((entry) => localDateIso(entry.recordedAt) === today);
-  const latest = bodyWeights.slice().sort((a, b) => b.recordedAt - a.recordedAt)[0];
-  const [kgText, setKgText] = useState(() => formatKg(todays?.kg ?? latest?.kg ?? 0));
-  const [inClothes, setInClothes] = useState(todays?.inClothes ?? true);
+  const { bodyWeights, settings, saveBodyWeight, deleteBodyWeight, updateTargetWeight } = useStore();
+  const [dateText, setDateText] = useState(localDateIso());
+  const [kgText, setKgText] = useState("");
+  const [inClothes, setInClothes] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [targetText, setTargetText] = useState(() => formatKg(settings.targetWeightKg));
   const [targetDate, setTargetDate] = useState(settings.targetWeightDate);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [wasOpen, setWasOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the dialog opens
-  }, [open]);
+  const sorted = useMemo(() => bodyWeights.slice().sort((a, b) => b.recordedAt - a.recordedAt), [bodyWeights]);
 
-  function reset() {
-    setKgText(formatKg(todays?.kg ?? latest?.kg ?? 0));
-    setInClothes(todays?.inClothes ?? true);
-    setTargetText(formatKg(settings.targetWeightKg));
-    setTargetDate(settings.targetWeightDate);
+  function startNew() {
+    const today = localDateIso();
+    const todays = bodyWeights.find((entry) => localDateIso(entry.recordedAt) === today);
+    const latest = sorted[0];
+    setDateText(today);
+    setKgText(todays ? formatKg(todays.kg) : latest ? formatKg(latest.kg) : "");
+    setInClothes(todays?.inClothes ?? latest?.inClothes ?? true);
+    setEditingId(todays?.id ?? null);
+    setConfirmDelete(null);
     setError("");
   }
 
-  async function save() {
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      startNew();
+      setTargetText(formatKg(settings.targetWeightKg));
+      setTargetDate(settings.targetWeightDate);
+      setNote("");
+    }
+  }
+
+  async function saveEntry() {
+    setError("");
     const kg = Number(kgText.replace(",", "."));
-    const target = Number(targetText.replace(",", "."));
     if (!(kg > 0) || !Number.isFinite(kg)) {
-      setError("Enter today's weight in kg.");
+      setError("Enter the weight in kg.");
       return;
     }
+    if (!dateText) {
+      setError("Pick a date.");
+      return;
+    }
+    try {
+      await saveBodyWeight({ date: dateText, kg: roundKg(kg), inClothes, replacingId: editingId ?? undefined });
+      setNote(`Saved ${formatKg(roundKg(kg))} kg for ${formatEntryDate(localNoon(dateText))}.`);
+      setEditingId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save that entry.");
+    }
+  }
+
+  async function saveTarget() {
+    const target = Number(targetText.replace(",", "."));
     if (!(target > 0) || !Number.isFinite(target)) {
       setError("Enter a target weight in kg.");
       return;
     }
-    await logBodyWeight(roundKg(kg), inClothes);
     await updateTargetWeight(roundKg(target), targetDate || settings.targetWeightDate);
-    onClose();
+    setNote("Target saved.");
   }
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) reset();
-        else onClose();
+        if (!next) onClose();
       }}
     >
-      <DialogContent className="max-w-[min(100%-2rem,28rem)] rounded-2xl">
+      <DialogContent className="max-h-[85dvh] max-w-[min(100%-2rem,28rem)] overflow-y-auto rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Body weight</DialogTitle>
+          <DialogTitle>{editingId ? "Edit weight" : "Log weight"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3">
-          <div>
-            <Label htmlFor="bw-today">Today&apos;s weight (kg)</Label>
-            <Input
-              id="bw-today"
-              inputMode="decimal"
-              value={kgText}
-              onChange={(event) => {
-                const raw = event.target.value.replace(",", ".");
-                if (raw === "" || /^\d{0,3}(\.\d{0,1})?$/.test(raw)) setKgText(raw);
-              }}
-              className="mt-1 h-11"
-            />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label htmlFor="bw-date">Date</Label>
+              <Input
+                id="bw-date"
+                type="date"
+                value={dateText}
+                max={localDateIso()}
+                onChange={(event) => setDateText(event.target.value)}
+                className="mt-1 h-11"
+              />
+            </div>
+            <div>
+              <Label htmlFor="bw-kg">Weight (kg)</Label>
+              <Input
+                id="bw-kg"
+                inputMode="decimal"
+                placeholder="79.9"
+                value={kgText}
+                onChange={(event) => {
+                  const raw = event.target.value.replace(",", ".");
+                  if (raw === "" || /^\d{0,3}(\.\d{0,1})?$/.test(raw)) setKgText(raw);
+                }}
+                className="mt-1 h-11"
+              />
+            </div>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={inClothes}
-              onChange={(event) => setInClothes(event.target.checked)}
-              className="size-4 accent-gym"
-            />
-            In clothes (work scale, clothes and shoes)
-          </label>
-          <div>
-            <Label htmlFor="bw-target">Target weight (kg)</Label>
-            <Input
-              id="bw-target"
-              inputMode="decimal"
-              value={targetText}
-              onChange={(event) => {
-                const raw = event.target.value.replace(",", ".");
-                if (raw === "" || /^\d{0,3}(\.\d{0,1})?$/.test(raw)) setTargetText(raw);
-              }}
-              className="mt-1 h-11"
-            />
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Clothes">
+            {[
+              { value: true, label: "In clothes" },
+              { value: false, label: "Stripped" },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                role="radio"
+                aria-checked={inClothes === option.value}
+                onClick={() => setInClothes(option.value)}
+                className={
+                  inClothes === option.value
+                    ? "h-10 rounded-xl bg-gym text-sm font-semibold text-white"
+                    : "h-10 rounded-xl bg-deep text-sm font-semibold text-muted-foreground"
+                }
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
-          <div>
-            <Label htmlFor="bw-date">Target date</Label>
-            <Input id="bw-date" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} className="mt-1 h-11" />
+          <div className="flex gap-2">
+            <Button className="h-11 flex-1 font-bold" onClick={() => void saveEntry()}>
+              {editingId ? "Save changes" : "Save entry"}
+            </Button>
+            {editingId ? (
+              <Button variant="outline" className="h-11" onClick={() => startNew()}>
+                New
+              </Button>
+            ) : null}
           </div>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <Button className="h-12 font-bold" onClick={() => void save()}>
-            Save
+          {note ? <p className="text-sm text-gym">{note}</p> : null}
+
+          <h3 className="mt-2 text-sm font-semibold tracking-wide text-faint">ENTRIES</h3>
+          {sorted.length === 0 ? (
+            <p className="text-sm text-faint">No entries yet.</p>
+          ) : (
+            <ul className="grid gap-1.5">
+              {sorted.map((entry) => (
+                <li key={entry.id} className="flex items-center gap-2 rounded-xl bg-deep px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{formatKg(entry.kg)} kg</span>
+                    <span className="text-faint">
+                      {" "}
+                      · {formatEntryDate(entry.recordedAt)}
+                      {entry.inClothes ? " · in clothes" : " · stripped"}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="px-1 font-semibold text-gym"
+                    onClick={() => {
+                      setEditingId(entry.id);
+                      setDateText(localDateIso(entry.recordedAt));
+                      setKgText(formatKg(entry.kg));
+                      setInClothes(entry.inClothes);
+                      setConfirmDelete(null);
+                      setNote("");
+                    }}
+                  >
+                    Edit
+                  </button>
+                  {confirmDelete === entry.id ? (
+                    <button
+                      type="button"
+                      className="px-1 font-semibold text-destructive"
+                      onClick={() => {
+                        void deleteBodyWeight(entry.id);
+                        if (editingId === entry.id) startNew();
+                        setConfirmDelete(null);
+                      }}
+                    >
+                      Confirm
+                    </button>
+                  ) : (
+                    <button type="button" className="px-1 text-faint" onClick={() => setConfirmDelete(entry.id)}>
+                      Delete
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h3 className="mt-2 text-sm font-semibold tracking-wide text-faint">TARGET</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label htmlFor="bw-target">Target (kg)</Label>
+              <Input
+                id="bw-target"
+                inputMode="decimal"
+                value={targetText}
+                onChange={(event) => {
+                  const raw = event.target.value.replace(",", ".");
+                  if (raw === "" || /^\d{0,3}(\.\d{0,1})?$/.test(raw)) setTargetText(raw);
+                }}
+                className="mt-1 h-11"
+              />
+            </div>
+            <div>
+              <Label htmlFor="bw-target-date">By</Label>
+              <Input
+                id="bw-target-date"
+                type="date"
+                value={targetDate}
+                onChange={(event) => setTargetDate(event.target.value)}
+                className="mt-1 h-11"
+              />
+            </div>
+          </div>
+          <Button variant="outline" className="h-11" onClick={() => void saveTarget()}>
+            Save target
           </Button>
         </div>
       </DialogContent>

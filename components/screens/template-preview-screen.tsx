@@ -2,29 +2,64 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SessionTimeFields } from "@/components/session-time-fields";
 import { Button } from "@/components/ui/button";
 import { formatCompactSet } from "@/lib/format";
 import { previousFor } from "@/lib/history";
+import { formatKg } from "@/lib/format";
 import { activeWorkout, repsLabel } from "@/lib/logic";
+import { overloadFor } from "@/lib/overload";
+import { budgetForTemplate, shiftEndFrom } from "@/lib/session-time";
 import { useStore } from "@/lib/store";
 
 export function TemplatePreviewScreen() {
   const params = useSearchParams();
   const id = params.get("id");
   const router = useRouter();
-  const { templates, exercises, workouts, startFromTemplate, discardWorkout } = useStore();
+  const { templates, exercises, workouts, settings, startFromTemplate, discardWorkout, updateSettings } = useStore();
   const template = templates.find((item) => item.id === id) ?? null;
   const active = activeWorkout(workouts);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [budget, setBudget] = useState<number | null>(null);
+  const [shiftOn, setShiftOn] = useState<boolean | null>(null);
+  const [shiftTime, setShiftTime] = useState<string | null>(null);
+  const [choices, setChoices] = useState<Record<string, number | "ignored">>({});
+  const [now] = useState(() => Date.now());
+
+  const budgetMin = budget ?? (template ? budgetForTemplate(template.name) : 60);
+  const shiftEnabled = shiftOn ?? settings.shiftEndDefault;
+  const shiftHhmm = shiftTime ?? settings.shiftEndTime;
+
+  const suggestions = useMemo(() => {
+    const map: Record<string, ReturnType<typeof overloadFor>> = {};
+    for (const row of template?.exercises ?? []) {
+      map[row.id] = overloadFor({
+        exerciseId: row.exerciseId,
+        repsTarget: repsLabel(row),
+        exercises,
+        workouts,
+        before: now,
+      });
+    }
+    return map;
+  }, [exercises, now, template, workouts]);
 
   async function start() {
     if (!template) return;
     try {
-      const workoutId = await startFromTemplate(template.id);
+      if (shiftEnabled !== settings.shiftEndDefault || shiftHhmm !== settings.shiftEndTime) {
+        await updateSettings({ shiftEndDefault: shiftEnabled, shiftEndTime: shiftHhmm });
+      }
+      const startedAt = Date.now();
+      const workoutId = await startFromTemplate(template.id, {
+        budgetMin,
+        shiftEndAt: shiftEnabled ? shiftEndFrom(startedAt, shiftHhmm) : null,
+        overloads: choices,
+      });
       router.push(`/workout?id=${workoutId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start that workout.");
@@ -59,6 +94,16 @@ export function TemplatePreviewScreen() {
         {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. Weights are from the last time you logged each one, or Coach&apos;s baseline if you have not logged it yet.
       </p>
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
+      <div className="mt-5">
+        <SessionTimeFields
+          budgetMin={budgetMin}
+          onBudget={setBudget}
+          shiftOn={shiftEnabled}
+          onShiftOn={setShiftOn}
+          shiftTime={shiftHhmm}
+          onShiftTime={setShiftTime}
+        />
+      </div>
       <div className="mt-5 grid gap-3">
         {template.exercises.length === 0 ? (
           <p className="text-sm text-faint">This template has no exercises yet.</p>
@@ -73,6 +118,14 @@ export function TemplatePreviewScreen() {
                   {exercise.sets} × {repsLabel(exercise)}
                   {exercise.restS ? ` · ${exercise.restS}s rest` : ""}
                 </p>
+                {suggestions[exercise.id] ? (
+                  <OverloadChip
+                    suggestion={suggestions[exercise.id]!}
+                    choice={choices[exercise.id]}
+                    onAccept={(kg) => setChoices((current) => ({ ...current, [exercise.id]: kg }))}
+                    onIgnore={() => setChoices((current) => ({ ...current, [exercise.id]: "ignored" }))}
+                  />
+                ) : null}
                 <p className="mt-1 text-sm text-faint">
                   {last?.origin === "log"
                     ? `Last time: ${last.sets.map((set) => formatCompactSet(set.kg, set.reps)).join(", ")}`
@@ -103,6 +156,40 @@ export function TemplatePreviewScreen() {
           void discardWorkout(active.id).then(() => start());
         }}
       />
+    </div>
+  );
+}
+
+export function OverloadChip({
+  suggestion,
+  choice,
+  onAccept,
+  onIgnore,
+}: {
+  suggestion: { fromKg: number; toKg: number; stepKg: number; reps: number };
+  choice: number | "ignored" | "accepted" | undefined;
+  onAccept: (kg: number) => void;
+  onIgnore: () => void;
+}) {
+  if (choice === "ignored") return null;
+  const accepted = typeof choice === "number" || choice === "accepted";
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-gym-dim px-3 py-2 text-sm">
+      <span className="min-w-0 flex-1 font-medium text-gym">
+        {accepted
+          ? `Using ${formatKg(suggestion.toKg)} kg this session`
+          : `Hit ${suggestion.reps} reps on every set at ${formatKg(suggestion.fromKg)} kg. Try ${formatKg(suggestion.toKg)} kg (+${formatKg(suggestion.stepKg)})`}
+      </span>
+      {accepted ? null : (
+        <>
+          <button type="button" className="h-8 rounded-full bg-gym px-3 font-semibold text-white" onClick={() => onAccept(suggestion.toKg)}>
+            Accept
+          </button>
+          <button type="button" className="h-8 px-2 font-semibold text-faint" onClick={onIgnore}>
+            Ignore
+          </button>
+        </>
+      )}
     </div>
   );
 }

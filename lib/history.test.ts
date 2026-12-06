@@ -127,4 +127,9 @@ describe("previous-set mapping", () => {
     expect(session?.origin).toBe("log");
     expect(session?.sets[0]).toEqual({ kg: 25, reps: 8 });
   });
+
+  it("has a 40 kg Incline Smith Press baseline including the bar", () => {
+    expect(coachBaseline("Incline Smith Press")?.kg).toBe(40);
+    expect(coachBaseline("smith incline press")?.kg).toBe(40);
+  });
 });

@@ -47,7 +47,10 @@ export function ReplaceExerciseSheet({
   const sourceRelated = relatedExerciseIds(source.exerciseId, exercises);
   const historyKg = lastLoggedBest(source.exerciseId, workouts, sourceRelated)?.kg ?? lastSessionBest(source.exerciseId, workouts)?.kg ?? 0;
   const sourceBaseline = sourceExercise ? coachBaseline(sourceExercise.name) : null;
-  const sourceKg = workingWeightKg(source.sets) || historyKg || sourceBaseline?.kg || 0;
+  // Scale from what he actually lifted: ticked sets now, then his log, then Coach's baseline.
+  // Untouched template prefills (such as the old 50 kg Incline Smith default) do not count.
+  const sourceKg =
+    workingWeightKg(source.sets.filter((set) => set.completed)) || historyKg || sourceBaseline?.kg || workingWeightKg(source.sets) || 0;
 
   const swapSource = useMemo(() => findSwapSource(sourceName), [sourceName]);
 

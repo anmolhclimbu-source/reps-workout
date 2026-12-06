@@ -91,4 +91,26 @@ describe("coach template migration", () => {
     const again = migrateAppState(result.state, NOW + 1);
     expect(again.changed).toBe(false);
   });
+
+  it("moves the Incline Smith Press default from 50 to 40 kg only where it is still 50", () => {
+    const seed = buildSeed();
+    const templates = seed.templates.map((t) => ({
+      ...t,
+      exercises: t.exercises.map((row) => ({ ...row })),
+    }));
+    const smithId = seed.exercises.find((e) => e.name === "Incline Smith Press")!.id;
+    const full = templates.find((t) => t.id === "tpl-upper-full")!;
+    const short = templates.find((t) => t.id === "tpl-upper-short")!;
+    full.exercises.find((r) => r.exerciseId === smithId)!.weightKg = 50;
+    short.exercises.find((r) => r.exerciseId === smithId)!.weightKg = 47.5; // his own edit stays
+    const result = migrateAppState(
+      { exercises: seed.exercises, templates, workouts: [], settings: { ...defaultSettings(), dataVersion: 4 }, outbox: [] as OutboxItem[], bodyWeights: [] },
+      NOW,
+    );
+    const after = (id: string) => result.state.templates.find((t) => t.id === id)!.exercises.find((r) => r.exerciseId === smithId)!.weightKg;
+    expect(after("tpl-upper-full")).toBe(40);
+    expect(after("tpl-upper-short")).toBe(47.5);
+    expect(result.state.outbox.some((item) => item.id === "templates")).toBe(true);
+    expect(result.state.settings.dataVersion).toBe(DATA_VERSION);
+  });
 });

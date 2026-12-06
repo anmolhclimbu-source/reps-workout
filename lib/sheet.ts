@@ -1,3 +1,5 @@
+import { localDateIso } from "./body-weight";
+import type { BodyWeightEntry, BodyWeightRow } from "./types";
 import { formatSheetDate } from "./format";
 import {
   categoryFromName,
@@ -226,4 +228,17 @@ export function applyRemoteExercises(local: Exercise[], rows: ExerciseRow[]): Ex
     list[at] = { ...existing, name, bodyPart, category };
   }
   return list;
+}
+
+/** One row per body-weight entry, by local date. */
+export function bodyWeightsToRows(entries: readonly BodyWeightEntry[]): BodyWeightRow[] {
+  return entries
+    .slice()
+    .sort((a, b) => a.recordedAt - b.recordedAt)
+    .map((entry) => ({
+      id: entry.id,
+      date: localDateIso(entry.recordedAt),
+      kg: Math.round(entry.kg * 10) / 10,
+      in_clothes: entry.inClothes ? "TRUE" : "FALSE",
+    }));
 }

@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ensureNotifyPermission } from "@/lib/audio";
 import { formatDay } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { EXPORT_EVERY_DAYS, downloadBackup, persistenceStatus, requestPersistence } from "@/lib/safety";
 import { checkForAppUpdate } from "@/lib/updates";
 import { APP_VERSION } from "@/lib/version";
 import { cn } from "cn";
@@ -23,6 +24,7 @@ export function SettingsScreen() {
   const [pendingImport, setPendingImport] = useState<string | null>(null);
   const [updateNote, setUpdateNote] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [storageNote, setStorageNote] = useState<string | null>(null);
 
   async function saveConnection() {
     setError(null);
@@ -126,6 +128,25 @@ export function SettingsScreen() {
           onChange={(wakeLock) => void store.updateSettings({ wakeLock })}
         />
         <Toggle
+          label="Shift night stop by default"
+          on={store.settings.shiftEndDefault}
+          onChange={(shiftEndDefault) => void store.updateSettings({ shiftEndDefault })}
+        />
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3">
+          <label htmlFor="shift-end" className="text-[15px] font-medium">
+            Stop time
+          </label>
+          <Input
+            id="shift-end"
+            type="time"
+            value={store.settings.shiftEndTime}
+            onChange={(event) => {
+              if (event.target.value) void store.updateSettings({ shiftEndTime: event.target.value });
+            }}
+            className="h-10 w-28"
+          />
+        </div>
+        <Toggle
           label="Rest notification"
           on={store.settings.notify}
           onChange={(notify) => {
@@ -150,18 +171,17 @@ export function SettingsScreen() {
           variant="outline"
           className="h-11"
           onClick={() => {
-            const blob = new Blob([store.exportBackup()], { type: "application/json" });
-            const href = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            const stamp = new Date().toISOString().slice(0, 10);
-            link.href = href;
-            link.download = `reps-backup-${stamp}.json`;
-            link.click();
-            URL.revokeObjectURL(href);
+            downloadBackup(store.exportBackup());
+            void store.markExported();
           }}
         >
           Export JSON
         </Button>
+        <p className="text-sm text-faint">
+          {store.settings.lastExportAt
+            ? `Last export ${formatDay(store.settings.lastExportAt)}. A reminder shows on Start every ${EXPORT_EVERY_DAYS} days.`
+            : `No export yet. A reminder shows on Start every ${EXPORT_EVERY_DAYS} days.`}
+        </p>
         <Button variant="outline" className="h-11" onClick={() => fileRef.current?.click()}>
           Import JSON
         </Button>
@@ -181,8 +201,34 @@ export function SettingsScreen() {
           }}
         />
         <p className="text-sm leading-5 text-faint">
-          A backup includes the sheet URL and secret if you set one. Treat the file as private.
+          A backup includes workouts, templates, exercises, body weights, and the sheet URL and secret if you set one. Treat the file as private.
         </p>
+      </section>
+
+      <section className="mt-8 grid gap-3">
+        <h2 className="text-lg font-semibold">Storage</h2>
+        <Button
+          variant="outline"
+          className="h-11"
+          onClick={() => {
+            setStorageNote("Checking…");
+            void persistenceStatus().then(async (status) => {
+              let state = status.state;
+              if (state === "not-persisted") state = await requestPersistence();
+              const size = status.usageMb != null ? ` Using ${status.usageMb} MB.` : "";
+              setStorageNote(
+                state === "persisted"
+                  ? `Persistent: yes. The browser will not clear this log to free space.${size}`
+                  : state === "unsupported"
+                    ? "This browser does not report persistent storage. Keep exporting backups."
+                    : `Persistent: not granted. Safari decides this itself; adding Reps to the Home Screen and using it often helps. Keep exporting backups.${size}`,
+              );
+            });
+          }}
+        >
+          Check storage
+        </Button>
+        {storageNote ? <p className="text-sm leading-5 text-muted-foreground">{storageNote}</p> : null}
       </section>
 
       <section className="mt-8 grid gap-3">

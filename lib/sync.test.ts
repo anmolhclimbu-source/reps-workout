@@ -143,4 +143,43 @@ describe("runSync", () => {
     );
     expect(first.posts.some((post) => post.action === "pushBodyWeights")).toBe(true);
   });
+
+  it("rewrites the Rides tab when a ride changed, and explains an old script", async () => {
+    const { buildRideWorkout } = await import("./ride");
+    const ride = buildRideWorkout({ date: "2026-12-07", direction: "out", distanceKm: 8.6, movingS: 2000, bodyKg: 80 }, "r1", Date.now());
+    const fake = io({});
+    const result = await runSync(
+      {
+        settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec", lastSyncAt: 1 },
+        exercises: seed.exercises,
+        templates: [],
+        workouts: [ride],
+        outbox: [{ id: "rides", kind: "rides", createdAt: 1 }],
+      },
+      fake.sheet,
+      2,
+    );
+    const push = fake.posts.find((post) => post.action === "pushRides");
+    expect((push?.rows as { id: string }[]).map((r) => r.id)).toEqual(["r1"]);
+    expect(result.clearOutboxIds).toContain("rides");
+
+    const old = io({
+      post: (body) => {
+        if (body.action === "pushRides") throw new Error("Unknown action: pushRides");
+      },
+    });
+    await expect(
+      runSync(
+        {
+          settings: { ...defaultSettings(), sheetUrl: "https://script.google.com/macros/s/abc/exec", lastSyncAt: 1 },
+          exercises: seed.exercises,
+          templates: [],
+          workouts: [ride],
+          outbox: [{ id: "rides", kind: "rides", createdAt: 1 }],
+        },
+        old.sheet,
+        2,
+      ),
+    ).rejects.toThrow(/new Code.gs/);
+  });
 });

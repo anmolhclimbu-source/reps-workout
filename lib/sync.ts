@@ -1,4 +1,5 @@
 import { isAppsScriptUrl } from "./logic";
+import { ridesToRows } from "./ride";
 import { applyRemoteExercises, applyRemoteTemplates, bodyWeightsToRows, exercisesToRows, retainArchivedTemplates, templatesToRows, workoutToRows } from "./sheet";
 import type { BodyWeightEntry, Exercise, ExerciseRow, OutboxItem, Settings, Template, TemplateRow, Workout } from "./types";
 
@@ -159,6 +160,20 @@ export async function runSync(state: SyncState, io: SheetIo, now: number): Promi
   if (outbox.some((entry) => entry.kind === "bodyWeights") || (settings.lastSyncAt == null && bodyWeights.length > 0)) {
     await io.post({ action: "pushBodyWeights", secret, rows: bodyWeightsToRows(bodyWeights) });
     if (outbox.some((entry) => entry.kind === "bodyWeights")) cleared.push("bodyWeights");
+  }
+
+  // Rides: rewritten whole from the phone, like body weights.
+  const hasRides = workouts.some((w) => w.ride);
+  if (outbox.some((entry) => entry.kind === "rides") || (settings.lastSyncAt == null && hasRides)) {
+    try {
+      await io.post({ action: "pushRides", secret, rows: ridesToRows(workouts) });
+    } catch (error) {
+      if (error instanceof Error && /unknown action/i.test(error.message)) {
+        throw new Error("The sheet script is older than this app. Paste the new Code.gs, run setup, and deploy a new version.");
+      }
+      throw error;
+    }
+    if (outbox.some((entry) => entry.kind === "rides")) cleared.push("rides");
   }
 
   const pull = await io.get({ action: "pull", secret });

@@ -30,6 +30,7 @@ import {
   type StartOptions,
 } from "./logic";
 import { localNoon, upsertBodyWeight } from "./body-weight";
+import { buildRideWorkout, latestBodyKg, validateRide, type RideInput } from "./ride";
 import { requestPersistence } from "./safety";
 import { buildSeed } from "./seed";
 import { createSheetIo, runSync } from "./sync";
@@ -77,6 +78,8 @@ interface StoreValue extends StoreSnapshot {
   markExported: () => Promise<void>;
   snoozeExport: (days: number) => Promise<void>;
   updateTargetWeight: (kg: number, date?: string) => Promise<void>;
+  /** Save a new ride, or replace the ride with `id`. Returns the workout id. */
+  saveRide: (input: Omit<RideInput, "bodyKg">, id?: string) => Promise<string>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -227,6 +230,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [enqueue, syncNow],
   );
 
+  const queueRides = useCallback(async () => {
+    if (!dataRef.current.settings.sheetUrl) return;
+    await enqueue({ id: "rides", kind: "rides", createdAt: Date.now() });
+    await syncNow();
+  }, [enqueue, syncNow]);
+
   const value = useMemo<StoreValue>(() => {
     return {
       ready,
@@ -283,6 +292,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await deleteWorkoutRow(id);
       },
       async deleteWorkout(id: string) {
+        const wasRide = dataRef.current.workouts.some((w) => w.id === id && w.ride);
         const next = dataRef.current.workouts.filter((w) => w.id !== id);
         const outboxNext = dataRef.current.outbox.filter((item) => item.workoutId !== id);
         dataRef.current = { ...dataRef.current, workouts: next, outbox: outboxNext };
@@ -290,9 +300,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setOutbox(outboxNext);
         await deleteWorkoutRow(id);
         await deleteOutbox(`workout:${id}`);
+        if (wasRide) await queueRides();
       },
       async deleteAllWorkouts() {
         const keep = dataRef.current.workouts.filter((w) => w.finishedAt == null);
+        const hadRides = dataRef.current.workouts.some((w) => w.ride);
         for (const workout of dataRef.current.workouts) {
           if (workout.finishedAt != null) {
             await deleteWorkoutRow(workout.id);
@@ -303,6 +315,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         dataRef.current = { ...dataRef.current, workouts: keep, outbox: outboxNext };
         setWorkouts(keep);
         setOutbox(outboxNext);
+        if (hadRides) await queueRides();
       },
       async saveTemplate(template: Template) {
         rev.current += 1;
@@ -442,6 +455,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSettings(next);
         await putSettings(next);
       },
+      async saveRide(input, id) {
+        const error = validateRide(input);
+        if (error) throw new Error(error);
+        const previous = id ? dataRef.current.workouts.find((w) => w.id === id && w.ride) : undefined;
+        // Keep the weight used originally when editing, so old kcal do not drift.
+        const bodyKg = previous?.ride?.bodyKg ?? latestBodyKg(dataRef.current.bodyWeights);
+        const workout = buildRideWorkout({ ...input, bodyKg }, previous?.id ?? newId(), Date.now(), previous);
+        await writeWorkout(workout);
+        await queueRides();
+        return workout.id;
+      },
       exportBackup() {
         const snap = dataRef.current;
         const file: BackupFile = {
@@ -486,7 +510,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return `Connected. Script version ${result.version ?? 1}.`;
       },
     };
-  }, [apply, bodyWeights, writeBodyWeights, dbError, enqueue, exercises, outbox, patchWorkout, ready, saveWorkout, settings, syncMessage, syncNow, syncing, templates, workouts]);
+  }, [apply, bodyWeights, writeBodyWeights, writeWorkout, queueRides, dbError, enqueue, exercises, outbox, patchWorkout, ready, saveWorkout, settings, syncMessage, syncNow, syncing, templates, workouts]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

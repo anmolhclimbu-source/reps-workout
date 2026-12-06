@@ -26,6 +26,9 @@ npx serve out
 - **Body weight.** A card at the top of Start shows the latest weight, a 7-day average, the change per week, and the target (72 kg by 11 Feb 2027 by default). Tap it to log a weight for any date (kg to one decimal, in clothes or stripped), and to edit or delete past entries.
 - **Time budget.** Each session has a plan: Short templates 30 min, Full 75 min, others 60. Change it in the template preview or by tapping the timer during a workout. The header shows minutes left; an amber banner appears at 80% and a red one once you are over. An optional shift-night stop (default 21:30) warns 15 and 5 minutes before and once it has passed. Both are saved with the session.
 - **Progressive overload.** If every working set last time (not warm-ups or drop sets) reached the top of the rep range at one weight, the preview and the workout card offer +2.5 kg (compound lifts) or +1.25 kg (isolation and cable). Accept changes only this session’s prefilled weights; the template is never rewritten.
+- **Log ride.** A button on Start and History opens a short form: Commute in / out, distance (km), moving time (`32:15`, `32m 15s`, or minutes), date (today by default), and an optional Strava link (`strava.com/activities/ID` or a `strava.app.link` share; the ID is read when the link has one). Repeat last ride fills in last time’s route for that direction with today’s date, so only the time needs changing. Rides show in History with a bike icon, open in Strava from the detail page, and are included in Share, the JSON backup, and the Rides sheet tab. They do not count as gym sessions in Profile stats.
+  - **kcal estimate:** `kcal = MET × body kg × moving hours`, using the latest logged body weight (75 kg if none). MET by average moving speed, from the Compendium of Physical Activities (2011): under 16 km/h 4.0; 16–19.2 km/h 6.8; 19.3–22.4 km/h 8.0; 22.5–25.6 km/h 10.0; 25.7–30.5 km/h 12.0; 30.6 km/h and over 15.8. It is a gross estimate and includes resting burn.
+  - **Add map (optional), three steps:** (1) with an activity ID, Download GPX opens `https://www.strava.com/activities/<ID>/export_gpx` in Safari (signed in to Strava), which saves the file to Files; (2) Import GPX opens the file picker; (3) the file fills in distance, moving time (time spent above about 2.9 km/h) and climbing (rises of 2 m or more), and draws the route with Leaflet on OpenStreetMap tiles (© OpenStreetMap contributors). The track is simplified (Douglas–Peucker, at most 400 points, 5 decimals) before it is stored. Tiles load only while a map is on screen: no prefetch, no offline packs. No Strava login, no GPS tracking.
 - **Workout.** Elapsed timer, previous performance beside each set, editable kg and reps, tick to complete. Add, remove, reorder, or replace exercises while you train. Replace keeps sets you already ticked on the old exercise. Swipe a set left for Delete (a full swipe deletes it), or choose Delete set from the set badge. Remaining sets renumber, warm-ups stay out of that count, and Undo puts the set back. Deleting the last set leaves the exercise in place. Finish saves the session.
 - **Rest.** Ticking a set starts that exercise’s rest time. −15 / +15 / Skip. At zero: a beep (Web Audio), a full-screen banner, vibration where the browser supports it, and a notification if you turned that on.
 - **History.** Past workouts with date, duration, volume, best set, and PRs. Open a workout for every set. Share sends a plain-text summary (date, times, duration, and each set), or copies it if the phone has no share sheet. Calendar filters by day. Per-exercise history lives on the exercise page.
@@ -75,7 +78,7 @@ Leave `SECRET` as `""`, or set a private string.
 
 ### 3. Create the tabs
 
-In the script editor, select `setup` and Run. Approve the permissions. This creates four tabs (Templates, Workouts, Exercises, BodyWeights) and a frozen header row, and deletes an empty `Sheet1`.
+In the script editor, select `setup` and Run. Approve the permissions. This creates five tabs (Templates, Workouts, Exercises, BodyWeights, Rides) and a frozen header row, and deletes an empty `Sheet1`.
 
 ### 4. Deploy the web app
 
@@ -100,6 +103,7 @@ What happens:
 - Saving a template on the phone uploads the whole Templates tab (last writer wins).
 - Finishing a workout appends one row per **completed** set. Pushing the same workout again replaces that `workout_id`, so retries do not duplicate rows.
 - Logging, editing, or deleting a body weight rewrites the whole **BodyWeights** tab from the phone (the phone is the source of truth). The first sync after connecting uploads any entries already on the phone.
+- Logging, editing, or deleting a ride rewrites the whole **Rides** tab from the phone.
 - The phone does not import workout rows. Editing the Workouts tab does not change the phone. Deleting a workout on the phone does not delete sheet rows that were already written.
 
 Unknown exercise names in a template become custom exercises (body part Full Body, category guessed from a trailing `(Barbell)` / `(Dumbbell)` / `(Machine)` / `(Cable)` and so on). Built-in library rows are not rewritten by the Exercises tab.
@@ -133,6 +137,12 @@ Do not rename the headers. An assistant can add, edit, and delete rows directly.
 | --- | --- | --- | --- |
 | bw-2026-12-06 | 2026-12-06 | 79.9 | TRUE |
 
+**Rides** — one row per logged ride, written by the phone. `date` is the local start `YYYY-MM-DD HH:mm`. `moving_time` is `h:mm:ss` or `mm:ss`; `moving_min` is the same in minutes. `kcal` is the estimate described under Log ride. `has_map` is `TRUE` when a GPX track was imported (the track itself stays on the phone and in the JSON backup).
+
+| id | date | direction | distance_km | moving_time | moving_min | avg_kmh | kcal | elevation_m | strava_id | strava_url | body_kg | has_map |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 9c1e… | 2026-12-07 07:05 | Commute in | 8.4 | 32:15 | 32.3 | 15.6 | 172 | 41 | 16543210987 | https://www.strava.com/activities/16543210987 | 79.9 | TRUE |
+
 If the sheet was set up with an older script, paste the new `Code.gs`, run `setup` once more (it only adds the missing tab), and deploy a new version.
 
 `body_part` is one of: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Legs, Glutes, Calves, Core, Full Body, Cardio.
@@ -147,7 +157,7 @@ If you and the phone edit Templates at the same time, the last successful write 
 
 ## JSON backup
 
-Settings → Export JSON downloads `reps-backup-YYYY-MM-DD.json` (version 1: exercises, templates, workouts, body weights, settings). Import replaces the log on that phone. Older backups without body weights still import, and keep the body weights already on the phone. The file contains the sheet URL and secret when those are set.
+Settings → Export JSON downloads `reps-backup-YYYY-MM-DD.json` (version 1: exercises, templates, workouts including rides and their tracks, body weights, settings). Import replaces the log on that phone. Older backups without body weights still import, and keep the body weights already on the phone. The file contains the sheet URL and secret when those are set.
 
 ## Deploy for free
 

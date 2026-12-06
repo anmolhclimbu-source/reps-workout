@@ -1,6 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { Bike, ExternalLink } from "lucide-react";
+import { RideDialog } from "@/components/ride-dialog";
+import { RideMap } from "@/components/ride-map";
+import { avgSpeedKmh, formatKm, formatMovingTime } from "@/lib/ride";
+import type { Workout } from "@/lib/types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Trophy } from "lucide-react";
 import { ShareWorkoutButton } from "@/components/share-workout";
@@ -27,6 +33,8 @@ export function HistoryDetailScreen() {
       </div>
     );
   }
+
+  if (workout.ride) return <RideDetail workout={workout} />;
 
   const prs = new Set(prExerciseIds(workout, workouts));
 
@@ -105,6 +113,66 @@ export function HistoryDetailScreen() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function RideDetail({ workout }: { workout: Workout }) {
+  const [editing, setEditing] = useState(false);
+  const ride = workout.ride!;
+  const kmh = avgSpeedKmh(ride.distanceKm, ride.movingS);
+  return (
+    <div className="min-h-dvh px-4 screen-top pb-[calc(8rem+env(safe-area-inset-bottom))]">
+      <Link href="/history" className="inline-flex items-center gap-1 text-gym">
+        <ChevronLeft className="size-5" /> History
+      </Link>
+      <h1 className="mt-3 inline-flex items-center gap-2 text-[32px] leading-none font-bold tracking-tight">
+        <Bike className="size-7 text-gym" /> {workout.name}
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">{formatDay(workout.startedAt)}</p>
+      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-3 text-center">
+        <div>
+          <dt className="text-xs text-faint">Distance</dt>
+          <dd className="font-semibold">{formatKm(ride.distanceKm)} km</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Moving time</dt>
+          <dd className="font-semibold">{formatMovingTime(ride.movingS)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Avg speed</dt>
+          <dd className="font-semibold">{formatKm(kmh, 1)} km/h</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Energy</dt>
+          <dd className="font-semibold">≈ {ride.kcal} kcal</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Climbing</dt>
+          <dd className="font-semibold">{ride.elevationM != null ? `${ride.elevationM} m` : "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Body kg</dt>
+          <dd className="font-semibold">{ride.bodyKg ?? "75*"}</dd>
+        </div>
+      </dl>
+      <div className="mt-4 flex flex-wrap items-center gap-5">
+        <ShareWorkoutButton workout={workout} nameOf={() => ""} className="text-sm" />
+        {ride.stravaUrl ? (
+          <a href={ride.stravaUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-gym">
+            <ExternalLink className="size-4" /> Open in Strava
+          </a>
+        ) : null}
+        <button type="button" className="text-sm font-semibold text-gym" onClick={() => setEditing(true)}>
+          Edit
+        </button>
+      </div>
+      {ride.track ? <RideMap track={ride.track} className="mt-5" /> : null}
+      <p className="mt-4 text-xs leading-5 text-faint">
+        kcal is an estimate: cycling MET for the average speed × body weight × moving hours.
+        {ride.bodyKg ? "" : " *No body weight was logged, so 75 kg was used."}
+      </p>
+      <RideDialog open={editing} onClose={() => setEditing(false)} editing={workout} />
     </div>
   );
 }

@@ -12,6 +12,7 @@
  *   Workouts   — one row per completed set
  *   Exercises  — custom exercises only
  *   BodyWeights — one row per day: id, date (YYYY-MM-DD), kg, in_clothes (TRUE/FALSE)
+ *   Rides      — one row per logged bike ride (written whole by the phone)
  *
  * After pasting this file, run setup() once from the editor (Run ▶) to create
  * the tabs and grant permission. Then Deploy → New deployment → Web app.
@@ -26,13 +27,15 @@ var TEMPLATE_HEADERS = ["template_name", "order", "exercise", "sets", "reps", "w
 var WORKOUT_HEADERS = ["workout_id", "date", "template_name", "exercise", "set_no", "kg", "reps", "completed", "duration_min", "start_time", "end_time", "set_type"];
 var EXERCISE_HEADERS = ["name", "body_part", "category", "is_custom"];
 var BODY_WEIGHT_HEADERS = ["id", "date", "kg", "in_clothes"];
-var SCRIPT_VERSION = 2;
+var RIDE_HEADERS = ["id", "date", "direction", "distance_km", "moving_time", "moving_min", "avg_kmh", "kcal", "elevation_m", "strava_id", "strava_url", "body_kg", "has_map"];
+var SCRIPT_VERSION = 3;
 
 function setup() {
   ensureSheet_("Templates", TEMPLATE_HEADERS);
   ensureSheet_("Workouts", WORKOUT_HEADERS);
   ensureSheet_("Exercises", EXERCISE_HEADERS);
   ensureSheet_("BodyWeights", BODY_WEIGHT_HEADERS);
+  ensureSheet_("Rides", RIDE_HEADERS);
   var ss = SpreadsheetApp.getActive();
   var blank = ss.getSheetByName("Sheet1");
   if (blank && blank.getLastRow() <= 1 && ss.getSheets().length > 1) {
@@ -77,6 +80,7 @@ function handle_(params, body) {
     if (action === "pushWorkout") return json_(withLock_(function () { return pushWorkout_(body.rows || []); }));
     if (action === "pushTemplates") return json_(withLock_(function () { return writeAll_("Templates", TEMPLATE_HEADERS, body.rows || []); }));
     if (action === "pushBodyWeights") return json_(withLock_(function () { return writeAll_("BodyWeights", BODY_WEIGHT_HEADERS, body.rows || []); }));
+    if (action === "pushRides") return json_(withLock_(function () { return writeAll_("Rides", RIDE_HEADERS, body.rows || []); }));
     if (action === "pushExercises") return json_(withLock_(function () { return writeAll_("Exercises", EXERCISE_HEADERS, body.rows || []); }));
     return json_({ ok: false, error: "Unknown action: " + action });
   } catch (err) {

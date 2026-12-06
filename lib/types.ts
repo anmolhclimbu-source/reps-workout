@@ -111,6 +111,26 @@ export interface Workout {
   shiftEndAt?: number | null;
   exercises: WorkoutExercise[];
   rest: RestState | null;
+  /** Present when this entry is a logged bike ride rather than a gym session. */
+  ride?: RideInfo;
+}
+
+export type RideDirection = "in" | "out";
+
+export interface RideInfo {
+  direction: RideDirection;
+  distanceKm: number;
+  /** Moving time in seconds. */
+  movingS: number;
+  /** Estimated kcal (MET by speed band × body kg × hours). */
+  kcal: number;
+  /** Body weight used for the estimate. Null means the 75 kg fallback was used. */
+  bodyKg: number | null;
+  stravaUrl?: string;
+  stravaId?: string;
+  elevationM?: number;
+  /** Simplified GPX track, [lat, lng] rounded to 5 decimals. */
+  track?: [number, number][];
 }
 
 export interface Settings {
@@ -148,7 +168,7 @@ export interface BodyWeightEntry {
 
 export interface OutboxItem {
   id: string;
-  kind: "templates" | "exercises" | "workout" | "bodyWeights";
+  kind: "templates" | "exercises" | "workout" | "bodyWeights" | "rides";
   workoutId?: string;
   createdAt: number;
 }
@@ -201,4 +221,20 @@ export interface BodyWeightRow {
   date: string;
   kg: number;
   in_clothes: "TRUE" | "FALSE";
+}
+
+export interface RideRow {
+  id: string;
+  date: string;
+  direction: string;
+  distance_km: number;
+  moving_time: string;
+  moving_min: number;
+  avg_kmh: number;
+  kcal: number;
+  elevation_m: number | string;
+  strava_id: string;
+  strava_url: string;
+  body_kg: number | string;
+  has_map: "TRUE" | "FALSE";
 }

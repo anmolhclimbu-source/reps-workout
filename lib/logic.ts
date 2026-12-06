@@ -6,6 +6,7 @@ import type {
   BodyWeightEntry,
   Category,
   Exercise,
+  RideInfo,
   SetType,
   Settings,
   Template,
@@ -550,7 +551,8 @@ export function recentPrs(workouts: Workout[], limit: number): RecentPr[] {
 }
 
 export function periodStats(workouts: Workout[], now: number) {
-  const finished = finishedWorkouts(workouts);
+  // Gym sessions only: logged rides have their own stats.
+  const finished = finishedWorkouts(workouts).filter((w) => !w.ride);
   const windowStart = now - 30 * 86_400_000;
   const recent = finished.filter((w) => w.startedAt >= windowStart && w.startedAt <= now);
   const sum = (list: Workout[]) => list.reduce((total, w) => total + workoutVolume(w), 0);
@@ -575,8 +577,31 @@ export function exerciseHistory(
     });
 }
 
+function cleanRide(raw: unknown): RideInfo | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Partial<RideInfo>;
+  if (typeof r.distanceKm !== "number" || typeof r.movingS !== "number") return undefined;
+  const ride: RideInfo = {
+    direction: r.direction === "out" ? "out" : "in",
+    distanceKm: r.distanceKm,
+    movingS: r.movingS,
+    kcal: typeof r.kcal === "number" ? r.kcal : 0,
+    bodyKg: typeof r.bodyKg === "number" ? r.bodyKg : null,
+  };
+  if (typeof r.stravaUrl === "string" && r.stravaUrl) ride.stravaUrl = r.stravaUrl;
+  if (typeof r.stravaId === "string" && r.stravaId) ride.stravaId = r.stravaId;
+  if (typeof r.elevationM === "number") ride.elevationM = r.elevationM;
+  if (Array.isArray(r.track)) {
+    const track = r.track.filter(
+      (p): p is [number, number] => Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number",
+    );
+    if (track.length >= 2) ride.track = track;
+  }
+  return ride;
+}
+
 function normalizeWorkout(w: Workout): Workout {
-  return {
+  const out: Workout = {
     id: w.id,
     name: w.name || "Workout",
     templateId: w.templateId ?? null,
@@ -585,6 +610,12 @@ function normalizeWorkout(w: Workout): Workout {
     rest: w.rest ?? null,
     exercises: Array.isArray(w.exercises) ? w.exercises : [],
   };
+  if (typeof w.durationMin === "number") out.durationMin = w.durationMin;
+  if (typeof w.budgetMin === "number") out.budgetMin = w.budgetMin;
+  if (typeof w.shiftEndAt === "number") out.shiftEndAt = w.shiftEndAt;
+  const ride = cleanRide(w.ride);
+  if (ride) out.ride = ride;
+  return out;
 }
 
 function cleanBodyWeights(raw: unknown[]): BodyWeightEntry[] {

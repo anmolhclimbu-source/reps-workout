@@ -12,6 +12,7 @@ import { formatRelative } from "@/lib/format";
 import { activeWorkout, templateStamp } from "@/lib/logic";
 import { BodyWeightCard } from "@/components/body-weight-card";
 import { ExportReminder } from "@/components/export-reminder";
+import { LogRideButton } from "@/components/ride-dialog";
 import { DEFAULT_BUDGET_MIN, budgetForTemplate, shiftEndFrom } from "@/lib/session-time";
 import { useStore } from "@/lib/store";
 
@@ -122,6 +123,7 @@ export function StartScreen() {
         <Button className="mt-3 h-[52px] w-full rounded-xl text-[17px] font-bold" onClick={() => begin({ kind: "empty" })}>
           Start an Empty Workout
         </Button>
+        <LogRideButton className="mt-2" />
       </section>
 
       <section className="mt-7">

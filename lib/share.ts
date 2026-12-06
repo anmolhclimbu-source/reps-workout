@@ -1,6 +1,7 @@
 import { formatDurationMs, formatKg, formatTime } from "./format";
 import { setBadge } from "./logic";
-import type { SetType } from "./types";
+import { avgSpeedKmh, formatKm, formatMovingTime } from "./ride";
+import type { RideInfo, SetType } from "./types";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -24,6 +25,20 @@ export interface ShareWorkout {
   startedAt: number;
   finishedAt: number | null;
   exercises: ShareExercise[];
+  ride?: RideInfo;
+}
+
+/** Plain text for a logged ride. */
+export function formatRideShare(workout: ShareWorkout & { ride: RideInfo }): string {
+  const ride = workout.ride;
+  const lines = [
+    workout.name.trim() || "Ride",
+    formatShareDay(workout.startedAt),
+    `${formatKm(ride.distanceKm)} km · ${formatMovingTime(ride.movingS)} moving · ${formatKm(avgSpeedKmh(ride.distanceKm, ride.movingS), 1)} km/h`,
+    `About ${ride.kcal} kcal${ride.elevationM != null ? ` · ${ride.elevationM} m climbing` : ""}`,
+  ];
+  if (ride.stravaUrl) lines.push(`Strava: ${ride.stravaUrl}`);
+  return lines.join("\n");
 }
 
 function formatShareDay(ts: number): string {
@@ -42,6 +57,7 @@ function formatShareLoad(set: ShareSet): string {
  * sets are marked W, F, and D. Warm-ups are left out of the numbers.
  */
 export function formatWorkoutShare(workout: ShareWorkout, nameOf: (exerciseId: string) => string): string {
+  if (workout.ride) return formatRideShare({ ...workout, ride: workout.ride });
   const ended = workout.finishedAt ?? workout.startedAt;
   const lines = [
     workout.name.trim() || "Workout",

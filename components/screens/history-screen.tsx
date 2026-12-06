@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, ChevronLeft, ChevronRight, Clock, Trophy, Weight } from "lucide-react";
+import { Bike, Calendar, ChevronLeft, ChevronRight, Clock, ExternalLink, Flame, Trophy, Weight } from "lucide-react";
+import { LogRideButton } from "@/components/ride-dialog";
+import { formatKm, formatMovingShort } from "@/lib/ride";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Overflow } from "@/components/overflow";
 import { ShareWorkoutButton } from "@/components/share-workout";
@@ -42,6 +44,7 @@ export function HistoryScreen() {
         </button>
       </div>
       <h1 className="text-[34px] leading-none font-bold tracking-tight">History</h1>
+      <LogRideButton className="mt-4 h-11 text-[15px]" />
 
       {calendar ? (
         <MonthGrid
@@ -64,7 +67,7 @@ export function HistoryScreen() {
 
       {shown.length === 0 ? (
         <p className="mt-10 text-center text-sm leading-6 text-faint">
-          No workouts yet. Finish one from Start and it will land here, with volume and PRs.
+          No workouts yet. Finish one from Start, or log a ride, and it will land here.
         </p>
       ) : (
         shown.map((group) => (
@@ -72,6 +75,53 @@ export function HistoryScreen() {
             <h2 className="text-xs font-semibold tracking-[0.14em] text-faint">{formatMonthLabel(group.labelTs)}</h2>
             <div className="mt-3 grid gap-3">
               {group.workouts.map((workout) => {
+                if (workout.ride) {
+                  const ride = workout.ride;
+                  return (
+                    <article key={workout.id} className="relative rounded-2xl border border-border bg-card p-4">
+                      <Link href={`/history/detail?id=${workout.id}`} className="absolute inset-0 rounded-2xl" aria-label={workout.name} />
+                      <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
+                        <h3 className="inline-flex items-center gap-2 text-[17px] font-semibold">
+                          <Bike className="size-4 text-gym" /> {workout.name}
+                        </h3>
+                        <div className="pointer-events-auto -mt-1 -mr-1 flex items-center">
+                          <ShareWorkoutButton workout={workout} nameOf={() => ""} className="h-9 px-2 text-sm" />
+                          <Overflow label={`${workout.name} actions`}>
+                            <DropdownMenuItem className="min-h-10" onClick={() => router.push(`/history/detail?id=${workout.id}`)}>
+                              Open
+                            </DropdownMenuItem>
+                            {ride.stravaUrl ? (
+                              <DropdownMenuItem className="min-h-10" onClick={() => window.open(ride.stravaUrl, "_blank", "noopener")}>
+                                Open in Strava
+                              </DropdownMenuItem>
+                            ) : null}
+                            <DropdownMenuItem className="min-h-10" variant="destructive" onClick={() => setRemoveId(workout.id)}>
+                              Delete
+                            </DropdownMenuItem>
+                          </Overflow>
+                        </div>
+                      </div>
+                      <p className="pointer-events-none relative z-10 mt-1 text-sm text-muted-foreground">{formatDay(workout.startedAt)}</p>
+                      <div className="pointer-events-none relative z-10 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                        <span>{formatKm(ride.distanceKm)} km</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="size-3.5" />
+                          {formatMovingShort(ride.movingS)}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Flame className="size-3.5" />
+                          {ride.kcal} kcal
+                        </span>
+                        {ride.stravaUrl ? (
+                          <span className="inline-flex items-center gap-1 text-gym">
+                            <ExternalLink className="size-3.5" /> Strava
+                          </span>
+                        ) : null}
+                        {ride.track ? <span>Map</span> : null}
+                      </div>
+                    </article>
+                  );
+                }
                 const prs = prExerciseIds(workout, workouts);
                 return (
                   <article key={workout.id} className="relative rounded-2xl border border-border bg-card p-4">
@@ -150,7 +200,7 @@ export function HistoryScreen() {
 
       <ConfirmDialog
         open={removeId !== null}
-        title="Delete this workout?"
+        title={workouts.find((w) => w.id === removeId)?.ride ? "Delete this ride?" : "Delete this workout?"}
         body="It is removed from this phone. A copy already sent to the sheet stays there until you delete those rows."
         confirmLabel="Delete"
         danger

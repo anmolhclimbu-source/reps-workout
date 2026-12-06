@@ -1,4 +1,5 @@
 import { repsLowerBound, slugId } from "./logic";
+import { SWAP_LIBRARY } from "./swap-library";
 import type { BodyPart, Category, Exercise, Template, TemplateExercise } from "./types";
 
 /** Coach names that are the same lift already in the library, so previous sets still show. */
@@ -19,7 +20,7 @@ export const COACH_NEW_EXERCISES: { name: string; bodyPart: BodyPart; category: 
 
 export const ARCHIVED_TEMPLATE_NAMES = ["Push Day", "Pull Day", "Legs And Abs"] as const;
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 type CoachRow = {
   template: string;
@@ -126,4 +127,36 @@ export function ensureCoachExercises(exercises: Exercise[]): Exercise[] {
     names.add(extra.name);
   }
   return list;
+}
+
+/**
+ * Version 3: adds the exercises behind Coach's swap list. Matches by name,
+ * ignoring case, so nothing is duplicated and his own custom entries stay.
+ * A custom entry still saved as category Other (his Iso-Lateral Incline Press)
+ * is upgraded to the library's category and body part.
+ */
+export function ensureSwapExercises(exercises: Exercise[]): { exercises: Exercise[]; changed: boolean } {
+  const list = exercises.slice();
+  const byName = new Map(list.map((exercise, index) => [exercise.name.trim().toLowerCase(), index]));
+  const ids = new Set(list.map((exercise) => exercise.id));
+  let changed = false;
+  for (const extra of SWAP_LIBRARY) {
+    const key = extra.name.toLowerCase();
+    const at = byName.get(key);
+    if (at != null) {
+      const current = list[at]!;
+      if (current.category === "Other" && extra.category !== "Other") {
+        list[at] = { ...current, category: extra.category, bodyPart: extra.bodyPart };
+        changed = true;
+      }
+      continue;
+    }
+    let id = slugId("ex", extra.name);
+    for (let n = 2; ids.has(id); n++) id = `${slugId("ex", extra.name)}-${n}`;
+    ids.add(id);
+    byName.set(key, list.length);
+    list.push({ id, name: extra.name, bodyPart: extra.bodyPart, category: extra.category, custom: false });
+    changed = true;
+  }
+  return { exercises: list, changed };
 }

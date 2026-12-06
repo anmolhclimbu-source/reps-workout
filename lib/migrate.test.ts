@@ -66,4 +66,29 @@ describe("coach template migration", () => {
     expect(again.changed).toBe(false);
     expect(again.state.templates.filter((t) => t.name === "Upper Full")).toHaveLength(1);
   });
+
+  it("adds Coach's swap exercises for existing users and upgrades the custom Iso-Lateral Incline Press", () => {
+    const seed = buildSeed();
+    const state = {
+      exercises: [
+        ...seed.exercises.filter((e) => e.name !== "Couch stretch" && e.name !== "Iso-Lateral Incline Press"),
+        { id: "my-iso", name: "Iso-Lateral Incline Press", bodyPart: "Chest" as const, category: "Other" as const, custom: true },
+      ],
+      templates: seed.templates,
+      workouts: seed.workouts,
+      settings: { ...defaultSettings(), dataVersion: 2 },
+      outbox: [] as OutboxItem[],
+    };
+    const result = migrateAppState(state, NOW);
+    expect(result.changed).toBe(true);
+    expect(result.state.settings.dataVersion).toBe(DATA_VERSION);
+    expect(result.state.exercises.some((e) => e.name === "Couch stretch")).toBe(true);
+    const iso = result.state.exercises.filter((e) => e.name === "Iso-Lateral Incline Press");
+    expect(iso).toHaveLength(1);
+    expect(iso[0]).toMatchObject({ id: "my-iso", category: "Machine", bodyPart: "Chest" });
+    const lower = result.state.exercises.map((e) => e.name.toLowerCase());
+    expect(new Set(lower).size).toBe(lower.length);
+    const again = migrateAppState(result.state, NOW + 1);
+    expect(again.changed).toBe(false);
+  });
 });

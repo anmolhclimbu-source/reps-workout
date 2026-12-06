@@ -3,22 +3,42 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { formatKg, formatSet } from "@/lib/format";
 import { filterExercises, lastSessionBest } from "@/lib/logic";
 import { adviseReplacement, inferCategory, similarExerciseNames, workingWeightKg } from "@/lib/replace";
 import { useStore } from "@/lib/store";
+import {
+  FEELER_HINT,
+  STRAPS_NOTE,
+  adviceLabel,
+  adviseSwap,
+  findSwapOption,
+  findSwapSource,
+  needsStraps,
+  normaliseName,
+  perUnitFor,
+  type SwapAdvice,
+  type SwapOption,
+} from "@/lib/swaps";
 import type { Exercise, WorkoutExercise } from "@/lib/types";
+
+function sessionHas(exercises: Exercise[], name: string, ids: string[]): boolean {
+  const wanted = normaliseName(name);
+  return exercises.some((item) => normaliseName(item.name) === wanted && ids.includes(item.id));
+}
 
 export function ReplaceExerciseSheet({
   source,
   sourceName,
   onClose,
   onPick,
+  sessionExerciseIds = [],
 }: {
   source: WorkoutExercise;
   sourceName: string;
   onClose: () => void;
   onPick: (exerciseId: string, advisedKg: number | null) => void;
+  /** Exercises already in this workout. */
+  sessionExerciseIds?: string[];
 }) {
   const { exercises, workouts } = useStore();
   const [query, setQuery] = useState("");
@@ -26,29 +46,60 @@ export function ReplaceExerciseSheet({
   const historyKg = lastSessionBest(source.exerciseId, workouts)?.kg ?? 0;
   const sourceKg = workingWeightKg(source.sets) || historyKg;
 
+  const swapSource = useMemo(() => findSwapSource(sourceName), [sourceName]);
+
+  // Coach's list when he has one for this lift, otherwise the generic groups.
   const similar = useMemo(() => {
-    const names = similarExerciseNames(sourceName);
-    return names
+    const byName = new Map(exercises.map((item) => [normaliseName(item.name), item]));
+    if (swapSource) {
+      return swapSource.options
+        .filter((option) => !(option.onlyIfNotInSession && sessionHas(exercises, option.name, sessionExerciseIds)))
+        .map((option) => ({ exercise: byName.get(normaliseName(option.name)) ?? null, option }))
+        .filter(
+          (row): row is { exercise: Exercise; option: SwapOption } =>
+            row.exercise != null && row.exercise.id !== source.exerciseId,
+        );
+    }
+    return similarExerciseNames(sourceName)
       .map((name) => exercises.find((item) => item.name === name))
-      .filter((item): item is Exercise => item != null && item.id !== source.exerciseId);
-  }, [exercises, source.exerciseId, sourceName]);
+      .filter((item): item is Exercise => item != null && item.id !== source.exerciseId)
+      .map((exercise) => ({ exercise, option: null as SwapOption | null }));
+  }, [exercises, source.exerciseId, sourceName, swapSource, sessionExerciseIds]);
 
   const searched = useMemo(() => {
     const q = query.trim();
     if (!q) return [];
-    return filterExercises(exercises, q, "Any", "Any").filter((item) => item.id !== source.exerciseId);
-  }, [exercises, query, source.exerciseId]);
+    return filterExercises(exercises, q, "Any", "Any")
+      .filter((item) => item.id !== source.exerciseId)
+      .map((exercise) => ({
+        exercise,
+        option: swapSource ? findSwapOption(swapSource, exercise.name) : null,
+      }));
+  }, [exercises, query, source.exerciseId, swapSource]);
 
   const rows = query.trim() ? searched : similar;
 
-  function adviceFor(exercise: Exercise) {
+  function adviceFor(exercise: Exercise, option: SwapOption | null): SwapAdvice | null {
+    const history = lastSessionBest(exercise.id, workouts);
+    if (option) {
+      const basisName = option.basis ? normaliseName(option.basis.name) : null;
+      const basisExercise = basisName ? exercises.find((item) => normaliseName(item.name) === basisName) : null;
+      return adviseSwap({
+        option,
+        history,
+        sourceKg,
+        basisKg: basisExercise ? (lastSessionBest(basisExercise.id, workouts)?.kg ?? null) : null,
+      });
+    }
     return adviseReplacement({
-      history: lastSessionBest(exercise.id, workouts),
+      history,
       sourceKg,
       sourceCategory: inferCategory(sourceName, sourceExercise?.category),
       targetCategory: exercise.category,
     });
   }
+
+  const hasSuggested = rows.some(({ exercise, option }) => adviceFor(exercise, option)?.suggested);
 
   return (
     <div className="fixed inset-0 z-40 bg-black/60">
@@ -76,8 +127,11 @@ export function ReplaceExerciseSheet({
           <p className="mt-3 text-sm text-faint">
             {query.trim()
               ? "Every exercise in the library."
-              : "Similar movements. A weight from your log is used when you have one. Otherwise it is marked suggested."}
+              : swapSource
+                ? "Coach's swaps, best first. A weight from your log is used when you have one. Otherwise it is marked suggested."
+                : "Similar movements. A weight from your log is used when you have one. Otherwise it is marked suggested."}
           </p>
+          {hasSuggested ? <p className="mt-1 text-sm text-faint">{FEELER_HINT}</p> : null}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-8">
           {rows.length === 0 ? (
@@ -86,28 +140,26 @@ export function ReplaceExerciseSheet({
             </p>
           ) : (
             <ul>
-              {rows.map((exercise) => {
-                const advice = adviceFor(exercise);
-                const weight =
-                  advice == null
-                    ? "No weight yet"
-                    : advice.suggested
-                      ? advice.kg > 0
-                        ? `${formatKg(advice.kg)} kg suggested`
-                        : "Bodyweight"
-                      : formatSet(advice.kg, advice.reps ?? 0);
+              {rows.map(({ exercise, option }) => {
+                const advice = adviceFor(exercise, option);
+                const weight = adviceLabel(advice, perUnitFor(exercise.name, option));
+                const prefill = advice == null || advice.startLight ? null : advice.kg;
+                const details = [option?.reps, option?.note, needsStraps(sourceName, exercise.name, swapSource) ? STRAPS_NOTE : null]
+                  .filter(Boolean)
+                  .join(" · ");
                 return (
                   <li key={exercise.id} className="border-b border-border/70">
                     <button
                       type="button"
                       className="flex w-full items-center gap-3 py-3 text-left"
-                      onClick={() => onPick(exercise.id, advice ? advice.kg : null)}
+                      onClick={() => onPick(exercise.id, prefill)}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[16px] font-medium">{exercise.name}</span>
                         <span className="block text-sm text-faint">
                           {exercise.bodyPart} · {exercise.category}
                         </span>
+                        {details ? <span className="block text-sm text-faint">{details}</span> : null}
                       </span>
                       <span className="shrink-0 text-right text-sm text-faint">{weight}</span>
                     </button>

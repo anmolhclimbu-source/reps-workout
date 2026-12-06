@@ -4,6 +4,7 @@ import {
   buildCoachTemplates,
   canonicalExerciseName,
   ensureCoachExercises,
+  ensureSwapExercises,
 } from "./coach";
 import { durationMinutes, setTypeOf } from "./logic";
 import type { Exercise, OutboxItem, Settings, Template, Workout } from "./types";
@@ -38,6 +39,7 @@ function tagSetTypes(workouts: Workout[]): Workout[] {
  * On-device migrations. Version 0 is the original seed.
  * Version 1 archives Push, Pull, and Legs and adds the coach templates.
  * Version 2 records a set type on every set. Old toFailure flags become failure.
+ * Version 3 adds the exercises Coach's swap list needs.
  */
 export function migrateAppState<T extends MigratableState>(state: T, now: number): MigrationResult<T> {
   let current = state;
@@ -50,6 +52,15 @@ export function migrateAppState<T extends MigratableState>(state: T, now: number
     current = {
       ...current,
       workouts: tagSetTypes(current.workouts),
+      settings: { ...current.settings, dataVersion: 2 },
+    };
+    changed = true;
+  }
+  if ((current.settings.dataVersion ?? 0) < 3) {
+    const swaps = ensureSwapExercises(current.exercises);
+    current = {
+      ...current,
+      exercises: swaps.exercises,
       settings: { ...current.settings, dataVersion: DATA_VERSION },
     };
     changed = true;

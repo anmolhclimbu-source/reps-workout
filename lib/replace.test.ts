@@ -50,6 +50,9 @@ describe("similarExerciseNames", () => {
     expect(similarExerciseNames("Incline Bench Press (Barbell)")).toEqual([
       "Incline Bench Press (Dumbbell)",
       "Incline Smith Press",
+      "Iso-Lateral Incline Press",
+      "Incline DB press (neutral)",
+      "Incline machine chest press",
       "Chest Press (Machine)",
       "Bench Press (Dumbbell)",
       "Pec Deck (Machine)",

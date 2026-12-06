@@ -1,6 +1,7 @@
 import { buildCoachTemplates } from "./coach";
 import { localTs } from "./format";
 import { slugId } from "./logic";
+import { SWAP_LIBRARY } from "./swap-library";
 import type { BodyPart, Category, Exercise, Template, TemplateExercise, Workout, WorkoutExercise } from "./types";
 
 type LibRow = [string, BodyPart, Category];
@@ -174,7 +175,11 @@ function session(opts: {
 }
 
 export function libraryExercises(): Exercise[] {
-  return LIBRARY.map(([name, bodyPart, category]) => ({
+  const rows: LibRow[] = [
+    ...LIBRARY,
+    ...SWAP_LIBRARY.map((row): LibRow => [row.name, row.bodyPart, row.category]),
+  ];
+  return rows.map(([name, bodyPart, category]) => ({
     id: exerciseId(name),
     name,
     bodyPart,

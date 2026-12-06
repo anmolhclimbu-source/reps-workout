@@ -381,6 +381,7 @@ export function WorkoutScreen() {
         <ReplaceExerciseSheet
           source={workout.exercises[replaceIndex]}
           sourceName={exercises.find((item) => item.id === workout.exercises[replaceIndex]?.exerciseId)?.name ?? "Exercise"}
+          sessionExerciseIds={workout.exercises.map((item) => item.exerciseId)}
           onClose={() => setReplaceIndex(null)}
           onPick={(exerciseId, advisedKg) => {
             const index = replaceIndex;

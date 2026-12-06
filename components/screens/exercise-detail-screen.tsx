@@ -7,7 +7,9 @@ import { ChevronLeft } from "lucide-react";
 import { ExerciseForm } from "@/components/exercise-form";
 import { Button } from "@/components/ui/button";
 import { formatDay, formatSet } from "@/lib/format";
-import { bestSet, exerciseHistory, prExerciseIds, setScore } from "@/lib/logic";
+import { exerciseHistory, prExerciseIds } from "@/lib/logic";
+import { exerciseTrend } from "@/lib/stats";
+import { LineChart, type LinePoint } from "@/components/charts";
 import { useStore } from "@/lib/store";
 
 export function ExerciseDetailScreen() {
@@ -17,6 +19,7 @@ export function ExerciseDetailScreen() {
   const { exercises, workouts, deleteExercise } = useStore();
   const exercise = exercises.find((item) => item.id === id) ?? null;
   const [editing, setEditing] = useState(false);
+  const [chartMode, setChartMode] = useState<"e1rm" | "kg">("e1rm");
   const [error, setError] = useState<string | null>(null);
   const history = exerciseHistory(id, workouts);
 
@@ -30,10 +33,14 @@ export function ExerciseDetailScreen() {
     );
   }
 
-  const points = [...history].reverse().map((session) => {
-    const top = bestSet(session.sets);
-    return top ? setScore(top.kg, top.reps) : 0;
-  });
+  const trend = exerciseTrend(id, workouts);
+  const loaded = trend.some((p) => p.kg > 0);
+  const mode: ChartMode = !loaded ? "reps" : chartMode;
+  const points: LinePoint[] = trend.map((p) => ({
+    x: p.at,
+    y: mode === "e1rm" ? p.e1rm : mode === "kg" ? p.kg : p.reps,
+    label: shortDate(p.at),
+  }));
 
   return (
     <div className="min-h-dvh px-4 screen-top pb-[calc(8rem+env(safe-area-inset-bottom))]">
@@ -45,7 +52,45 @@ export function ExerciseDetailScreen() {
         {exercise.bodyPart} · {exercise.category}
         {exercise.custom ? " · Custom" : ""}
       </p>
-      <Spark points={points} />
+      {trend.length > 0 ? (
+        <section className="mt-4 rounded-2xl border border-border bg-card p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">{mode === "e1rm" ? "Estimated 1RM" : mode === "kg" ? "Best set weight" : "Best set reps"}</h2>
+            {loaded ? (
+              <div className="flex rounded-lg bg-deep p-0.5 text-xs font-semibold" role="radiogroup" aria-label="Chart">
+                {(
+                  [
+                    ["e1rm", "e1RM"],
+                    ["kg", "Best set"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={chartMode === value}
+                    onClick={() => setChartMode(value)}
+                    className={chartMode === value ? "rounded-md bg-gym px-2.5 py-1 text-white" : "px-2.5 py-1 text-muted-foreground"}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <LineChart
+            points={points}
+            format={(v) => (mode === "reps" ? String(Math.round(v)) : `${Math.round(v * 10) / 10}`)}
+            ariaLabel={`${exercise.name} ${mode === "e1rm" ? "estimated one-rep max" : "best set"} over time`}
+          />
+          {trend.length >= 1 ? (
+            <p className="mt-1 text-xs text-faint">
+              Latest best set {formatSet(trend[trend.length - 1]!.kg, trend[trend.length - 1]!.reps)}
+              {mode === "e1rm" ? ` · e1RM ${trend[trend.length - 1]!.e1rm} kg (Epley)` : ""}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
       {exercise.custom ? (
         <div className="mt-3 flex gap-3">
           <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -98,22 +143,9 @@ export function ExerciseDetailScreen() {
   );
 }
 
-function Spark({ points }: { points: number[] }) {
-  if (points.length < 2) return null;
-  const max = Math.max(...points);
-  const min = Math.min(...points);
-  const width = 320;
-  const height = 72;
-  const d = points
-    .map((value, index) => {
-      const x = (index / (points.length - 1)) * width;
-      const y = height - 8 - ((value - min) / (max - min || 1)) * (height - 16);
-      return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-20 w-full" role="img" aria-label="Best set over time">
-      <path d={d} fill="none" stroke="#2f9bf2" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
+type ChartMode = "e1rm" | "kg" | "reps";
+
+function shortDate(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getDate()}/${d.getMonth() + 1}`;
 }

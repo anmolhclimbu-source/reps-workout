@@ -67,6 +67,7 @@ export function defaultSettings(): Settings {
     lastExportAt: null,
     exportSnoozeUntil: null,
     persistAsked: false,
+    effortField: "off",
   };
 }
 

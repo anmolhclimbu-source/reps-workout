@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatEffort } from "@/lib/share";
 import Link from "next/link";
 import { Bike, ExternalLink } from "lucide-react";
 import { RideDialog } from "@/components/ride-dialog";
@@ -102,7 +103,7 @@ export function HistoryDetailScreen() {
                   <li key={set.id} className="flex justify-between gap-3 text-muted-foreground">
                     <span className="font-semibold text-foreground">{setBadge(exercise.sets, index)}</span>
                     <span className={top?.id === set.id && isPr ? "text-gym" : "text-foreground"}>
-                      {set.completed ? formatSet(set.kg, set.reps) : "not completed"}
+                      {set.completed ? `${formatSet(set.kg, set.reps)}${formatEffort(set)}` : "not completed"}
                       {typeLabel ? ` · ${typeLabel}` : ""}
                     </span>
                   </li>

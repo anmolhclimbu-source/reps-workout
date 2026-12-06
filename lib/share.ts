@@ -12,6 +12,8 @@ export interface ShareSet {
   completed: boolean;
   setType?: SetType;
   toFailure?: boolean;
+  rpe?: number;
+  rir?: number;
 }
 
 export interface ShareExercise {
@@ -48,8 +50,18 @@ function formatShareDay(ts: number): string {
 
 function formatShareLoad(set: ShareSet): string {
   if (!(set.reps > 0)) return "—";
-  if (!(set.kg > 0)) return `${set.reps} reps`;
-  return `${formatKg(set.kg)} kg × ${set.reps}`;
+  const effort = formatEffort(set);
+  if (!(set.kg > 0)) return `${set.reps} reps${effort}`;
+  return `${formatKg(set.kg)} kg × ${set.reps}${effort}`;
+}
+
+/** " @ RPE 8", " · 2 RIR", or both. Empty when neither was logged. */
+export function formatEffort(set: { rpe?: number; rir?: number }): string {
+  const parts: string[] = [];
+  if (typeof set.rpe === "number") parts.push(`@ RPE ${set.rpe}`);
+  if (typeof set.rir === "number") parts.push(`${set.rir} RIR`);
+  if (!parts.length) return "";
+  return parts[0]!.startsWith("@") ? ` ${parts.join(" · ")}` : ` · ${parts.join(" · ")}`;
 }
 
 /**

@@ -81,6 +81,8 @@ export function workoutToRows(workout: Workout, nameOf: (id: string) => string):
         start_time: date,
         end_time: formatSheetDate(finishedAt),
         set_type: setTypeOf(set),
+        rpe: typeof set.rpe === "number" ? set.rpe : "",
+        rir: typeof set.rir === "number" ? set.rir : "",
       });
     });
   }

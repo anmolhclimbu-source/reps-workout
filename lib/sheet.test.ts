@@ -42,7 +42,7 @@ describe("sheet rows", () => {
       end_time: formatSheetDate(workout.finishedAt!),
     });
     expect(Object.keys(rows[0]!).sort()).toEqual(
-      ["completed", "date", "duration_min", "end_time", "exercise", "kg", "reps", "set_no", "set_type", "start_time", "template_name", "workout_id"].sort(),
+      ["completed", "date", "duration_min", "end_time", "exercise", "kg", "reps", "rir", "rpe", "set_no", "set_type", "start_time", "template_name", "workout_id"].sort(),
     );
   });
 

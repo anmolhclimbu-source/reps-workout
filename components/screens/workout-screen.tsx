@@ -7,6 +7,7 @@ import { Check, ChevronLeft, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
+import { Input } from "@/components/ui/input";
 import { ReplaceExerciseSheet } from "@/components/replace-exercise";
 import { ShareWorkoutButton } from "@/components/share-workout";
 import { SwipeSetRow } from "@/components/swipe-set-row";
@@ -17,6 +18,9 @@ import { previousColumnText, previousFor, prefillKg } from "@/lib/history";
 import { formatDurationMs, formatElapsed, formatSet, formatVolume } from "@/lib/format";
 import { replaceWorkoutExercise } from "@/lib/replace";
 import { applyOverload, overloadFor } from "@/lib/overload";
+import { PlateDialog } from "@/components/plate-dialog";
+import { usesPlates } from "@/lib/plates";
+import { firstWorkingKg, withWarmupLadder } from "@/lib/warmup";
 import { hhmmOf, remainingLabel, shiftEndFrom, timeStatus } from "@/lib/session-time";
 import { OverloadChip } from "@/components/screens/template-preview-screen";
 import { SessionTimeFields } from "@/components/session-time-fields";
@@ -53,6 +57,8 @@ export function WorkoutScreen() {
   const [now, setNow] = useState(() => Date.now());
   const [picker, setPicker] = useState(false);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
+  const [plateIndex, setPlateIndex] = useState<number | null>(null);
+  const effortField = settings.effortField ?? "off";
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
@@ -225,7 +231,17 @@ export function WorkoutScreen() {
                   <Link href={`/exercise?id=${exercise.exerciseId}`} className="text-[17px] font-semibold">
                     {meta?.name ?? "Exercise"}
                   </Link>
-                  <p className="text-sm text-faint">Rest {exercise.restS}s</p>
+                  <p className="text-sm text-faint">
+                    Rest {exercise.restS}s
+                    {usesPlates(meta?.category) ? (
+                      <>
+                        {" · "}
+                        <button type="button" className="font-semibold text-gym" onClick={() => setPlateIndex(exerciseIndex)}>
+                          Plates
+                        </button>
+                      </>
+                    ) : null}
+                  </p>
                   {exercise.notes ? <p className="mt-1 text-sm text-muted-foreground">{exercise.notes}</p> : null}
                   {exercise.overload !== "ignored" && !exercise.sets.some((set) => set.completed) ? (
                     (() => {
@@ -347,18 +363,59 @@ export function WorkoutScreen() {
                     </span>
                   </button>
                 </div>
+                {effortField !== "off" ? (
+                  <div className="grid grid-cols-[2.5rem_minmax(5.6rem,auto)_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 pb-1">
+                    <span />
+                    <span />
+                    <span className="text-right text-[11px] font-semibold text-faint">{effortField === "rpe" ? "RPE" : "RIR"}</span>
+                    <EffortField
+                      kind={effortField}
+                      value={effortField === "rpe" ? set.rpe : set.rir}
+                      label={`Set ${setIndex + 1} ${effortField === "rpe" ? "RPE" : "reps in reserve"}`}
+                      onChange={(value) =>
+                        updateExercise(exerciseIndex, (entry) => ({
+                          ...entry,
+                          sets: entry.sets.map((row, j) => {
+                            if (j !== setIndex) return row;
+                            const next = { ...row };
+                            if (effortField === "rpe") {
+                              if (value == null) delete next.rpe;
+                              else next.rpe = value;
+                            } else if (value == null) delete next.rir;
+                            else next.rir = value;
+                            return next;
+                          }),
+                        }))
+                      }
+                    />
+                    <span />
+                  </div>
+                ) : null}
                 </SwipeSetRow>
               );
               })}
-              <button
-                type="button"
-                className="mt-2 flex items-center gap-1 px-1 py-2 text-sm font-semibold text-gym"
-                onClick={() =>
-                  updateExercise(exerciseIndex, (entry) => ({ ...entry, sets: [...entry.sets, addedSet(entry.sets, newId())] }))
-                }
-              >
-                <Plus className="size-4" /> Add Set
-              </button>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="flex items-center gap-1 px-1 py-2 text-sm font-semibold text-gym"
+                  onClick={() =>
+                    updateExercise(exerciseIndex, (entry) => ({ ...entry, sets: [...entry.sets, addedSet(entry.sets, newId())] }))
+                  }
+                >
+                  <Plus className="size-4" /> Add Set
+                </button>
+                {!exercise.sets.some((set) => set.completed) && firstWorkingKg(exercise.sets) > 0 ? (
+                  <button
+                    type="button"
+                    className="px-1 py-2 text-sm font-semibold text-muted-foreground"
+                    onClick={() =>
+                      updateExercise(exerciseIndex, (entry) => ({ ...entry, sets: withWarmupLadder(entry.sets, meta?.category, newId) }))
+                    }
+                  >
+                    {exercise.sets.some((set) => set.setType === "warmup") ? "Redo warm-up ladder" : "+ Warm-up ladder"}
+                  </button>
+                ) : null}
+              </div>
             </section>
           );
         })}
@@ -410,6 +467,14 @@ export function WorkoutScreen() {
         </div>
       ) : null}
 
+      {plateIndex !== null && workout.exercises[plateIndex] ? (
+        <PlateDialog
+          open
+          onClose={() => setPlateIndex(null)}
+          name={exercises.find((item) => item.id === workout.exercises[plateIndex]!.exerciseId)?.name ?? "Exercise"}
+          sets={workout.exercises[plateIndex]!.sets}
+        />
+      ) : null}
       <ExerciseMenu
         open={menuIndex !== null}
         exercise={menuIndex !== null ? workout.exercises[menuIndex] : null}
@@ -715,5 +780,48 @@ function SessionTimeDialog({
         </Button>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** RPE (1–10, halves) or RIR (0–10). Blank clears it. */
+function EffortField({
+  kind,
+  value,
+  label,
+  onChange,
+}: {
+  kind: "rpe" | "rir";
+  value: number | undefined;
+  label: string;
+  onChange: (value: number | undefined) => void;
+}) {
+  const [text, setText] = useState(value == null ? "" : String(value));
+  const [last, setLast] = useState(value);
+  if (value !== last) {
+    setLast(value);
+    setText(value == null ? "" : String(value));
+  }
+  return (
+    <Input
+      aria-label={label}
+      inputMode="decimal"
+      placeholder="–"
+      value={text}
+      onChange={(event) => {
+        const raw = event.target.value.replace(",", ".");
+        const ok = kind === "rpe" ? /^(\d{0,2})(\.5?)?$/.test(raw) : /^\d{0,2}$/.test(raw);
+        if (!ok) return;
+        setText(raw);
+        if (raw === "" || raw === ".") {
+          onChange(undefined);
+          return;
+        }
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return;
+        if (kind === "rpe" && n >= 1 && n <= 10) onChange(n);
+        else if (kind === "rir" && n >= 0 && n <= 10) onChange(n);
+      }}
+      className="h-8 text-center text-sm"
+    />
   );
 }

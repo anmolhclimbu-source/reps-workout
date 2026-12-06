@@ -77,6 +77,10 @@ export interface WorkoutSet {
   setType?: SetType;
   /** @deprecated Migrated to setType "failure". */
   toFailure?: boolean;
+  /** Optional effort, shown when Settings → Effort per set is on. RPE 1–10 (halves allowed). */
+  rpe?: number;
+  /** Reps in reserve, 0–10. */
+  rir?: number;
 }
 
 export interface WorkoutExercise {
@@ -157,6 +161,8 @@ export interface Settings {
   exportSnoozeUntil: number | null;
   /** navigator.storage.persist() has been asked on this phone. */
   persistAsked: boolean;
+  /** Optional per-set effort field. Off by default. */
+  effortField: "off" | "rpe" | "rir";
 }
 
 export interface BodyWeightEntry {
@@ -207,6 +213,8 @@ export interface WorkoutRow {
   start_time: string;
   end_time: string;
   set_type: SetType;
+  rpe: number | "";
+  rir: number | "";
 }
 
 export interface ExerciseRow {

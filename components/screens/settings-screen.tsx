@@ -147,6 +147,35 @@ export function SettingsScreen() {
           />
         </div>
         <Toggle
+          label="Effort per set (RPE / RIR)"
+          on={(store.settings.effortField ?? "off") !== "off"}
+          onChange={(on) => void store.updateSettings({ effortField: on ? "rpe" : "off" })}
+        />
+        {(store.settings.effortField ?? "off") !== "off" ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3">
+            <span className="text-[15px] font-medium">Show</span>
+            <div className="flex rounded-lg bg-deep p-0.5 text-sm font-semibold" role="radiogroup" aria-label="Effort scale">
+              {(
+                [
+                  ["rpe", "RPE 1–10"],
+                  ["rir", "Reps in reserve"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={store.settings.effortField === value}
+                  onClick={() => void store.updateSettings({ effortField: value })}
+                  className={store.settings.effortField === value ? "rounded-md bg-gym px-2.5 py-1 text-white" : "px-2.5 py-1 text-muted-foreground"}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <Toggle
           label="Rest notification"
           on={store.settings.notify}
           onChange={(notify) => {

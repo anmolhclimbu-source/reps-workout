@@ -13,6 +13,8 @@ import {
   perUnitFor,
 } from "./swaps";
 import { SWAP_LIBRARY } from "./swap-library";
+import { lastLoggedBest, relatedExerciseIds } from "./history";
+import type { Exercise, Workout } from "./types";
 
 function advise(source: string, target: string, sourceKg: number, extra: { basisKg?: number } = {}) {
   const found = findSwapSource(source)!;
@@ -55,26 +57,25 @@ describe("Coach swap map lookup", () => {
 });
 
 describe("Coach ratios", () => {
-  it("scales from a 65 kg bench, with per hand and per side labels", () => {
-    expect(advise("Bench Press (Barbell)", "Neutral-grip DB bench press", 65).label).toBe("26 kg per hand suggested");
-    expect(advise("Bench Press (Barbell)", "Iso-Lateral Chest Press", 65).label).toBe("25 kg per side suggested");
-    expect(advise("Bench Press (Barbell)", "Chest Press (Machine)", 65).label).toBe("52.5 kg suggested");
-    expect(advise("Bench Press (Barbell)", "Bench Press (Smith)", 65).label).toBe("62.5 kg suggested");
+  it("uses Coach's explicit loads from a 65 kg bench", () => {
+    expect(advise("Bench Press (Barbell)", "Neutral-grip DB bench press", 65).label).toBe("24 kg per hand suggested");
+    expect(advise("Bench Press (Barbell)", "Iso-Lateral Chest Press", 65).label).toBe("22.5–25 kg per side suggested");
+    expect(advise("Bench Press (Barbell)", "Chest Press (Machine)", 65).label).toBe("60 kg suggested");
+    expect(advise("Bench Press (Barbell)", "Bench Press (Smith)", 65).label).toBe("60 kg suggested");
     expect(advise("Bench Press (Barbell)", "Push Up", 65).label).toBe("Bodyweight");
   });
 
   it("uses Coach's ratio, not the generic equipment factor", () => {
     const { advice } = advise("Lat Pulldown (Cable)", "Iso-Lateral Pulldown", 54);
     expect(advice).toEqual({ kg: 22.5, reps: null, suggested: true });
-    expect(advise("Lat Pulldown", "Single-arm cable pulldown", 54).label).toBe("25 kg per arm suggested");
+    expect(advise("Lat Pulldown", "Single-arm cable pulldown", 54).label).toBe("23.75 kg per arm suggested");
   });
 
   it("gives fixed kg, a range, an assist weight, and start light", () => {
     expect(advise("Lat Pulldown (Cable)", "Assisted pull-up", 54).label).toBe("25 kg assist suggested");
-    expect(advise("Lateral Raise (Dumbbell)", "Lateral Raise (Cable)", 5).label).toBe("2.5–5 kg suggested");
     expect(advise("Lateral Raise (Dumbbell)", "Machine lateral raise", 5).label).toBe("Start light");
     expect(advise("Cable Crunch", "Weighted decline sit-up", 23.75).label).toBe("5–10 kg suggested");
-    expect(advise("Cable Crunch", "Machine crunch", 23.75).label).toBe("25 kg suggested");
+    expect(advise("Cable Crunch", "Machine crunch", 23.75).label).toBe("23.75 kg suggested");
     // the fixed options do not need a source weight
     expect(advise("Lat Pulldown (Cable)", "Assisted pull-up", 0).advice?.kg).toBe(25);
     // ratio options do
@@ -102,28 +103,64 @@ describe("Coach ratios", () => {
   });
 });
 
-describe("Iso-Lateral Incline Press swaps from 10 kg per side", () => {
-  const labels = (SWAP_SOURCES.find((s) => s.names.includes("Iso-Lateral Incline Press"))?.options ?? []).map((option) => {
-    const advice = adviseSwap({ option, history: null, sourceKg: 10 });
+describe("Iso-Lateral Incline Press swaps from the 20 kg baseline", () => {
+  const source = SWAP_SOURCES.find((s) => s.names.includes("Iso-Lateral Incline Press"))!;
+  const labels = source.options.map((option) => {
+    const advice = adviseSwap({
+      option,
+      history: null,
+      sourceKg: 20,
+      sourceBaselineKg: source.sourceBaselineKg,
+      targetBaselineKg: option.name.includes("Incline DB") ? 24 : option.name.includes("Incline Bench Press (Barbell)") ? 50 : null,
+    });
     return [option.name, adviceLabel(advice, perUnitFor(option.name, option))];
   });
-  it("lists Coach's five options in order with weights", () => {
+  it("lists Coach's five options in order with explicit weights", () => {
     expect(labels).toEqual([
-      ["Incline DB press (neutral)", "10 kg per hand suggested"],
-      ["Incline Smith Press", "25 kg suggested"],
-      ["Incline machine chest press", "20 kg suggested"],
-      ["Low-to-high cable fly", "5 kg per side suggested"],
-      ["Incline Bench Press (Barbell)", "45 kg suggested"],
+      ["Incline DB press (neutral)", "Coach baseline: 24 kg per hand"],
+      ["Incline Smith Press", "40 kg suggested"],
+      ["Incline machine chest press", "50 kg suggested"],
+      ["Low-to-high cable fly", "7.5 kg per side suggested"],
+      ["Incline Bench Press (Barbell)", "Coach baseline: 50 kg"],
     ]);
   });
-  it("uses 70% of his flat bench history for the incline barbell when he has it", () => {
-    expect(advise("Iso-Lateral Incline Press", "Incline Bench Press (Barbell)", 10, { basisKg: 70 }).advice?.kg).toBe(50);
+  it("never suggests below a related logged weight", () => {
+    const option = findSwapOption(source, "Incline DB press (neutral)")!;
+    const advice = adviseSwap({
+      option,
+      history: null,
+      sourceKg: 10,
+      sourceBaselineKg: 20,
+      relatedFloorKg: 24,
+    });
+    expect(advice?.kg).toBe(24);
   });
-  it("derives the Smith incline list from per side = Smith / 2.5", () => {
+  it("uses last time when he has logged the older incline dumbbell name", () => {
+    const found = findSwapSource("Iso-Lateral Incline Press")!;
+    const option = findSwapOption(found, "Incline DB press (neutral)")!;
+    const advice = adviseSwap({ option, history: { kg: 24, reps: 8 }, sourceKg: 20, sourceBaselineKg: 20 });
+    expect(advice).toEqual({ kg: 24, reps: 8, suggested: false });
+    expect(adviceLabel(advice, "hand")).toBe("Last time: 24 kg × 8 per hand");
+  });
+  it("lists Iso-Lateral first when replacing an Incline Smith Press", () => {
     const smith = findSwapSource("Incline Smith Press")!;
     expect(smith.options[0]!.name).toBe("Iso-Lateral Incline Press");
-    expect(advise("Incline Smith Press", "Iso-Lateral Incline Press", 50).label).toBe("20 kg per side suggested");
-    expect(advise("Incline Smith Press", "Incline machine chest press", 50).label).toBe("40 kg suggested");
+    expect(advise("Incline Smith Press", "Iso-Lateral Incline Press", 40).label).toBe("20 kg per side suggested");
+    expect(advise("Incline Smith Press", "Incline machine chest press", 40).label).toBe("50 kg suggested");
+  });
+});
+
+describe("Chest Press and lateral raise", () => {
+  it("has a Chest Press (Machine) source with Coach's explicit loads", () => {
+    expect(findSwapSource("Chest Press (Machine)")).not.toBeNull();
+    expect(advise("Chest Press (Machine)", "Neutral-grip DB bench press", 60).label).toBe("24 kg per hand suggested");
+    expect(advise("Chest Press (Machine)", "Iso-Lateral Chest Press", 60).label).toBe("22.5–25 kg per side suggested");
+    expect(advise("Chest Press (Machine)", "Bench Press (Smith)", 60).label).toBe("55 kg suggested");
+  });
+  it("suggests 7.5 kg dumbbells from a 6.25 kg cable raise", () => {
+    expect(advise("Lateral Raise (Cable)", "Lateral Raise (Dumbbell)", 6.25).label).toBe("7.5 kg per hand suggested");
+    expect(advise("Cable Lateral Raise", "Lean-away DB lateral raise", 6.25).label).toBe("6 kg per hand suggested");
+    expect(advise("Lateral Raise (Cable)", "Machine lateral raise", 6.25).label).toBe("Start light");
   });
 });
 
@@ -183,5 +220,35 @@ describe("version 3 library migration", () => {
   it("seed already contains them for new installs", () => {
     const names = buildSeed().exercises.map((e) => e.name);
     for (const row of SWAP_LIBRARY) expect(names).toContain(row.name);
+  });
+});
+
+describe("Replace uses alias history before ratios", () => {
+  it("reads Incline Bench Press (Dumbbell) history for Incline DB press (neutral)", () => {
+    const exercises: Exercise[] = [
+      { id: "ex-new", name: "Incline DB press (neutral)", bodyPart: "Chest", category: "Dumbbell", custom: false },
+      { id: "ex-old", name: "Incline Bench Press (Dumbbell)", bodyPart: "Chest", category: "Dumbbell", custom: false },
+    ];
+    const workouts: Workout[] = [
+      {
+        id: "w",
+        name: "Upper",
+        templateId: null,
+        startedAt: 1,
+        finishedAt: 2,
+        rest: null,
+        exercises: [
+          {
+            id: "e",
+            exerciseId: "ex-old",
+            restS: 90,
+            notes: "",
+            sets: [{ id: "s", kg: 24, reps: 8, completed: true, setType: "normal" }],
+          },
+        ],
+      },
+    ];
+    const ids = relatedExerciseIds("ex-new", exercises);
+    expect(lastLoggedBest("ex-new", workouts, ids)).toEqual({ kg: 24, reps: 8 });
   });
 });

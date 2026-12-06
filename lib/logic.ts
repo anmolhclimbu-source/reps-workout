@@ -1,3 +1,5 @@
+import { DEFAULT_TARGET_DATE, DEFAULT_TARGET_WEIGHT_KG } from "./body-weight";
+import { previousFor, prefillKg, prefillReps } from "./history";
 import type {
   BackupFile,
   BodyPart,
@@ -56,6 +58,8 @@ export function defaultSettings(): Settings {
     lastSyncAt: null,
     lastSyncError: null,
     dataVersion: 0,
+    targetWeightKg: DEFAULT_TARGET_WEIGHT_KG,
+    targetWeightDate: DEFAULT_TARGET_DATE,
   };
 }
 
@@ -166,18 +170,22 @@ export function previousCompletedSets(
   exerciseId: string,
   before: number,
   workouts: Workout[],
+  relatedIds?: readonly string[],
 ): { kg: number; reps: number }[] | null {
+  const ids = new Set(relatedIds?.length ? relatedIds : [exerciseId]);
   const prior = workouts
     .filter((w) => w.finishedAt != null && w.startedAt < before)
     .filter((w) =>
       w.exercises.some(
-        (ex) => ex.exerciseId === exerciseId && ex.sets.some((s) => s.completed && s.reps > 0),
+        (ex) => ids.has(ex.exerciseId) && ex.sets.some((s) => s.completed && s.reps > 0),
       ),
     )
     .sort((a, b) => b.startedAt - a.startedAt);
   const last = prior[0];
   if (!last) return null;
-  const ex = last.exercises.find((e) => e.exerciseId === exerciseId);
+  const ex =
+    last.exercises.find((e) => e.exerciseId === exerciseId && e.sets.some((s) => s.completed && s.reps > 0 && !isWarmup(s))) ??
+    last.exercises.find((e) => ids.has(e.exerciseId) && e.sets.some((s) => s.completed && s.reps > 0 && !isWarmup(s)));
   if (!ex) return null;
   const sets = ex.sets
     .filter((s) => s.completed && s.reps > 0 && !isWarmup(s))
@@ -188,8 +196,9 @@ export function previousCompletedSets(
 export function lastSessionBest(
   exerciseId: string,
   workouts: Workout[],
+  relatedIds?: readonly string[],
 ): { kg: number; reps: number } | null {
-  const sets = previousCompletedSets(exerciseId, Number.POSITIVE_INFINITY, workouts);
+  const sets = previousCompletedSets(exerciseId, Number.POSITIVE_INFINITY, workouts, relatedIds);
   if (!sets) return null;
   return sets.reduce((best, set) => (setScore(set.kg, set.reps) > setScore(best.kg, best.reps) ? set : best));
 }
@@ -204,12 +213,13 @@ export function makeSets(
 ): WorkoutSet[] {
   const n = Math.max(1, Math.round(count) || 1);
   const sets: WorkoutSet[] = [];
+  const lastPrev = previous?.filter((set) => set.kg > 0).at(-1);
   for (let i = 0; i < n; i++) {
     const prev = previous?.[i];
     const set: WorkoutSet = {
       id: ids[i] ?? newId(),
-      kg: prev ? prev.kg : targetKg,
-      reps: prev ? prev.reps : targetReps,
+      kg: prev && prev.kg > 0 ? prev.kg : lastPrev?.kg ?? targetKg,
+      reps: prev && prev.reps > 0 ? prev.reps : targetReps,
       completed: false,
       setType: options?.lastSetToFailure && i === n - 1 ? "failure" : "normal",
     };
@@ -349,6 +359,7 @@ export function buildWorkoutFromTemplate(
   history: Workout[],
   now: number,
   id: string,
+  exercises: Exercise[] = [],
 ): Workout {
   return {
     id,
@@ -357,23 +368,29 @@ export function buildWorkoutFromTemplate(
     startedAt: now,
     finishedAt: null,
     rest: null,
-    exercises: template.exercises.map((ex) => ({
-      id: newId(),
-      exerciseId: ex.exerciseId,
-      restS: ex.restS,
-      notes: ex.notes,
-      sets: makeSets(
-        ex.sets,
-        ex.weightKg,
-        ex.reps,
-        previousCompletedSets(ex.exerciseId, now, history),
-        [],
-        {
-          repsTarget: repsLabel(ex),
-          lastSetToFailure: ex.lastSetToFailure === true,
-        },
-      ),
-    })),
+    exercises: template.exercises.map((ex) => {
+      const previous = previousFor(ex.exerciseId, now, history, exercises);
+      const logged = previous?.origin === "log" ? previous.sets : null;
+      const fallbackKg = prefillKg(previous, 0, ex.weightKg);
+      const fallbackReps = prefillReps(previous, 0, ex.reps);
+      return {
+        id: newId(),
+        exerciseId: ex.exerciseId,
+        restS: ex.restS,
+        notes: ex.notes,
+        sets: makeSets(
+          ex.sets,
+          fallbackKg,
+          fallbackReps,
+          logged,
+          [],
+          {
+            repsTarget: repsLabel(ex),
+            lastSetToFailure: ex.lastSetToFailure === true,
+          },
+        ),
+      };
+    }),
   };
 }
 
@@ -586,6 +603,7 @@ export function parseBackup(raw: string): { ok: true; data: BackupFile } | { ok:
       })),
       workouts: obj.workouts.map((w) => normalizeWorkout(w)),
       settings: { ...defaultSettings(), ...(obj.settings ?? {}) },
+      bodyWeights: Array.isArray(obj.bodyWeights) ? obj.bodyWeights : undefined,
     },
   };
 }

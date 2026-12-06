@@ -117,6 +117,17 @@ export interface Settings {
   lastSyncError: string | null;
   /** Bumped by on-device migrations. Missing means 0 (the original seed). */
   dataVersion: number;
+  /** Goal body weight in kilograms. */
+  targetWeightKg: number;
+  /** Goal date as YYYY-MM-DD. */
+  targetWeightDate: string;
+}
+
+export interface BodyWeightEntry {
+  id: string;
+  kg: number;
+  recordedAt: number;
+  inClothes: boolean;
 }
 
 export interface OutboxItem {
@@ -133,6 +144,7 @@ export interface BackupFile {
   templates: Template[];
   workouts: Workout[];
   settings: Settings;
+  bodyWeights?: BodyWeightEntry[];
 }
 
 export interface TemplateRow {

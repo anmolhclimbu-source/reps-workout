@@ -129,7 +129,7 @@ export const EQUIPMENT_INCREMENT: Record<Category, number> = {
   Barbell: 2.5,
   Smith: 2.5,
   Machine: 2.5,
-  Cable: 2.5,
+  Cable: 1.25,
   Dumbbell: 2,
   Kettlebell: 2,
   Bodyweight: 1,

@@ -23,8 +23,13 @@ describe("indexedDB", () => {
       "Pull Day",
       "Push Day",
     ]);
-    expect(state.settings.dataVersion).toBe(3);
+    expect(state.settings.dataVersion).toBe(4);
     expect(state.workouts.some((w) => w.id === "wo-2026-11-30")).toBe(true);
+    expect(state.bodyWeights.map((e) => [e.kg, e.inClothes])).toEqual([
+      [80.2, true],
+      [79.9, true],
+    ]);
+    expect(state.settings.targetWeightKg).toBe(72);
     const again = await loadState();
     expect(again.workouts).toHaveLength(state.workouts.length);
     expect(again.exercises).toHaveLength(state.exercises.length);

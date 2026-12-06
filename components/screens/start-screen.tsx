@@ -10,6 +10,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { formatRelative } from "@/lib/format";
 import { activeWorkout, templateStamp } from "@/lib/logic";
+import { BodyWeightCard } from "@/components/body-weight-card";
 import { useStore } from "@/lib/store";
 
 export function StartScreen() {
@@ -60,6 +61,8 @@ export function StartScreen() {
         </button>
       </div>
       <h1 className="text-[34px] leading-none font-bold tracking-tight">Start Workout</h1>
+
+      <BodyWeightCard />
 
       {searching ? (
         <Input

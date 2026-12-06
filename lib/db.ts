@@ -3,7 +3,8 @@ import { DATA_VERSION } from "./coach";
 import { defaultSettings } from "./logic";
 import { migrateAppState } from "./migrate";
 import { buildSeed } from "./seed";
-import type { BackupFile, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
+import { seedBodyWeightEntries } from "./body-weight";
+import type { BackupFile, BodyWeightEntry, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
 
 interface SettingsRecord extends Settings {
   id: "app";
@@ -15,10 +16,11 @@ interface RepsSchema extends DBSchema {
   workouts: { key: string; value: Workout };
   settings: { key: string; value: SettingsRecord };
   outbox: { key: string; value: OutboxItem };
+  bodyWeights: { key: string; value: BodyWeightEntry };
 }
 
 const DB_NAME = "reps";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<RepsSchema>> | null = null;
 let nameOverride: string | null = null;
@@ -32,12 +34,17 @@ export function useTestDatabase(name: string): void {
 function database(): Promise<IDBPDatabase<RepsSchema>> {
   if (!dbPromise) {
     dbPromise = openDB<RepsSchema>(nameOverride ?? DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        db.createObjectStore("exercises", { keyPath: "id" });
-        db.createObjectStore("templates", { keyPath: "id" });
-        db.createObjectStore("workouts", { keyPath: "id" });
-        db.createObjectStore("settings", { keyPath: "id" });
-        db.createObjectStore("outbox", { keyPath: "id" });
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore("exercises", { keyPath: "id" });
+          db.createObjectStore("templates", { keyPath: "id" });
+          db.createObjectStore("workouts", { keyPath: "id" });
+          db.createObjectStore("settings", { keyPath: "id" });
+          db.createObjectStore("outbox", { keyPath: "id" });
+        }
+        if (oldVersion < 2 && !db.objectStoreNames.contains("bodyWeights")) {
+          db.createObjectStore("bodyWeights", { keyPath: "id" });
+        }
       },
     });
   }
@@ -58,6 +65,7 @@ export interface AppState {
   workouts: Workout[];
   settings: Settings;
   outbox: OutboxItem[];
+  bodyWeights: BodyWeightEntry[];
 }
 
 function settingsFrom(row: SettingsRecord | undefined): Settings {
@@ -69,20 +77,23 @@ export async function loadState(): Promise<AppState> {
   const exercises = await db.getAll("exercises");
   if (exercises.length === 0) {
     const seed = buildSeed();
-    const tx = db.transaction(["exercises", "templates", "workouts", "settings"], "readwrite");
+    const tx = db.transaction(["exercises", "templates", "workouts", "settings", "bodyWeights"], "readwrite");
     for (const exercise of seed.exercises) await tx.objectStore("exercises").put(exercise);
     for (const template of seed.templates) await tx.objectStore("templates").put(template);
     for (const workout of seed.workouts) await tx.objectStore("workouts").put(workout);
     const settings = { ...defaultSettings(), dataVersion: DATA_VERSION, id: "app" as const };
+    const bodyWeights = seedBodyWeightEntries();
     await tx.objectStore("settings").put(settings);
+    for (const entry of bodyWeights) await tx.objectStore("bodyWeights").put(entry);
     await tx.done;
-    return { ...seed, settings, outbox: [] };
+    return { ...seed, settings, outbox: [], bodyWeights };
   }
-  const [templates, workouts, settingsRow, outbox] = await Promise.all([
+  const [templates, workouts, settingsRow, outbox, bodyWeights] = await Promise.all([
     db.getAll("templates"),
     db.getAll("workouts"),
     db.get("settings", "app"),
     db.getAll("outbox"),
+    db.objectStoreNames.contains("bodyWeights") ? db.getAll("bodyWeights") : Promise.resolve([] as BodyWeightEntry[]),
   ]);
   const loaded: AppState = {
     exercises,
@@ -90,10 +101,11 @@ export async function loadState(): Promise<AppState> {
     workouts,
     settings: settingsFrom(settingsRow),
     outbox,
+    bodyWeights,
   };
   const migrated = migrateAppState(loaded, Date.now());
   if (!migrated.changed) return loaded;
-  const tx = db.transaction(["exercises", "templates", "workouts", "settings", "outbox"], "readwrite");
+  const tx = db.transaction(["exercises", "templates", "workouts", "settings", "outbox", "bodyWeights"], "readwrite");
   await tx.objectStore("exercises").clear();
   await tx.objectStore("templates").clear();
   for (const exercise of migrated.state.exercises) await tx.objectStore("exercises").put(exercise);
@@ -101,8 +113,12 @@ export async function loadState(): Promise<AppState> {
   for (const workout of migrated.state.workouts) await tx.objectStore("workouts").put(workout);
   await tx.objectStore("settings").put({ ...migrated.state.settings, id: "app" });
   for (const item of migrated.state.outbox) await tx.objectStore("outbox").put(item);
+  if (migrated.state.bodyWeights) {
+    await tx.objectStore("bodyWeights").clear();
+    for (const entry of migrated.state.bodyWeights) await tx.objectStore("bodyWeights").put(entry);
+  }
   await tx.done;
-  return migrated.state;
+  return { ...migrated.state, bodyWeights: migrated.state.bodyWeights ?? bodyWeights };
 }
 
 export async function putWorkout(workout: Workout): Promise<void> {
@@ -146,9 +162,22 @@ export async function deleteOutbox(id: string): Promise<void> {
   await db.delete("outbox", id);
 }
 
+export async function replaceBodyWeights(entries: BodyWeightEntry[]): Promise<void> {
+  const db = await database();
+  const tx = db.transaction("bodyWeights", "readwrite");
+  await tx.store.clear();
+  for (const entry of entries) await tx.store.put(entry);
+  await tx.done;
+}
+
 export async function replaceAll(data: BackupFile): Promise<void> {
   const db = await database();
-  const tx = db.transaction(["exercises", "templates", "workouts", "settings", "outbox"], "readwrite");
+  const tx = db.transaction(
+    data.bodyWeights
+      ? (["exercises", "templates", "workouts", "settings", "outbox", "bodyWeights"] as const)
+      : (["exercises", "templates", "workouts", "settings", "outbox"] as const),
+    "readwrite",
+  );
   await tx.objectStore("exercises").clear();
   await tx.objectStore("templates").clear();
   await tx.objectStore("workouts").clear();
@@ -158,5 +187,9 @@ export async function replaceAll(data: BackupFile): Promise<void> {
   for (const template of data.templates) await tx.objectStore("templates").put(template);
   for (const workout of data.workouts) await tx.objectStore("workouts").put(workout);
   await tx.objectStore("settings").put({ ...defaultSettings(), ...data.settings, id: "app" });
+  if (data.bodyWeights) {
+    await tx.objectStore("bodyWeights").clear();
+    for (const entry of data.bodyWeights) await tx.objectStore("bodyWeights").put(entry);
+  }
   await tx.done;
 }

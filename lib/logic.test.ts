@@ -233,10 +233,18 @@ describe("workout editing helpers", () => {
     expect(next).toMatchObject({ id: "2", kg: 40, reps: 8, completed: false });
   });
 
-  it("uses the template target when there is no history for that set index", () => {
+  it("prefills later sets from the last known previous weight", () => {
     const sets = makeSets(3, 50, 5, [{ kg: 40, reps: 5 }], ["a", "b", "c"]);
     expect(sets.map((s) => [s.kg, s.reps])).toEqual([
       [40, 5],
+      [40, 5],
+      [40, 5],
+    ]);
+  });
+
+  it("uses the template target when there is no history at all", () => {
+    const sets = makeSets(2, 50, 5, null, ["a", "b"]);
+    expect(sets.map((s) => [s.kg, s.reps])).toEqual([
       [50, 5],
       [50, 5],
     ]);

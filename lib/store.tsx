@@ -9,6 +9,7 @@ import {
   putSettings,
   putWorkout,
   replaceAll,
+  replaceBodyWeights,
   replaceExercises,
   replaceTemplates,
 } from "./db";
@@ -27,9 +28,10 @@ import {
   parseBackup,
   workoutAsTemplate,
 } from "./logic";
+import { upsertBodyWeight } from "./body-weight";
 import { buildSeed } from "./seed";
 import { createSheetIo, runSync } from "./sync";
-import type { BackupFile, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
+import type { BackupFile, BodyWeightEntry, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
 
 interface StoreSnapshot {
   exercises: Exercise[];
@@ -37,6 +39,7 @@ interface StoreSnapshot {
   workouts: Workout[];
   settings: Settings;
   outbox: OutboxItem[];
+  bodyWeights: BodyWeightEntry[];
 }
 
 interface StoreValue extends StoreSnapshot {
@@ -65,6 +68,9 @@ interface StoreValue extends StoreSnapshot {
   resetAll: () => Promise<void>;
   syncNow: () => Promise<void>;
   testConnection: (url: string, secret: string) => Promise<string>;
+  bodyWeights: BodyWeightEntry[];
+  logBodyWeight: (kg: number, inClothes: boolean, recordedAt?: number) => Promise<void>;
+  updateTargetWeight: (kg: number, date?: string) => Promise<void>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -77,13 +83,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [settings, setSettings] = useState<Settings>(defaultSettings());
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
+  const [bodyWeights, setBodyWeights] = useState<BodyWeightEntry[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
-  const dataRef = useRef<StoreSnapshot>({ exercises, templates, workouts, settings, outbox });
+  const dataRef = useRef<StoreSnapshot>({ exercises, templates, workouts, settings, outbox, bodyWeights });
   useEffect(() => {
-    dataRef.current = { exercises, templates, workouts, settings, outbox };
-  }, [exercises, templates, workouts, settings, outbox]);
+    dataRef.current = { exercises, templates, workouts, settings, outbox, bodyWeights };
+  }, [exercises, templates, workouts, settings, outbox, bodyWeights]);
   const rev = useRef(0);
   const syncingRef = useRef(false);
   const writeChain = useRef(Promise.resolve());
@@ -95,6 +102,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setWorkouts(next.workouts);
     setSettings(next.settings);
     setOutbox(next.outbox);
+    setBodyWeights(next.bodyWeights ?? []);
   }, []);
 
   const syncNow = useCallback(async () => {
@@ -200,6 +208,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       workouts,
       settings,
       outbox,
+      bodyWeights,
       syncing,
       syncMessage,
       exerciseById: (id) => exercises.find((e) => e.id === id),
@@ -219,7 +228,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         const template = dataRef.current.templates.find((t) => t.id === templateId);
         if (!template) throw new Error("That template is gone.");
-        const workout = buildWorkoutFromTemplate(template, dataRef.current.workouts, Date.now(), newId());
+        const workout = buildWorkoutFromTemplate(template, dataRef.current.workouts, Date.now(), newId(), dataRef.current.exercises);
         await saveWorkout(workout);
         return workout.id;
       },
@@ -367,6 +376,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSettings(next);
         await putSettings(next);
       },
+      async logBodyWeight(kg: number, inClothes: boolean, recordedAt = Date.now()) {
+        const next = upsertBodyWeight(dataRef.current.bodyWeights, { kg, inClothes, recordedAt });
+        dataRef.current = { ...dataRef.current, bodyWeights: next };
+        setBodyWeights(next);
+        await replaceBodyWeights(next);
+      },
+      async updateTargetWeight(kg: number, date?: string) {
+        const next = {
+          ...dataRef.current.settings,
+          targetWeightKg: kg,
+          ...(date ? { targetWeightDate: date } : {}),
+        };
+        dataRef.current = { ...dataRef.current, settings: next };
+        setSettings(next);
+        await putSettings(next);
+      },
       exportBackup() {
         const snap = dataRef.current;
         const file: BackupFile = {
@@ -376,6 +401,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           templates: snap.templates,
           workouts: snap.workouts,
           settings: snap.settings,
+          bodyWeights: snap.bodyWeights,
         };
         return JSON.stringify(file, null, 2);
       },
@@ -410,7 +436,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return `Connected. Script version ${result.version ?? 1}.`;
       },
     };
-  }, [apply, dbError, enqueue, exercises, outbox, patchWorkout, ready, saveWorkout, settings, syncMessage, syncNow, syncing, templates, workouts]);
+  }, [apply, bodyWeights, dbError, enqueue, exercises, outbox, patchWorkout, ready, saveWorkout, settings, syncMessage, syncNow, syncing, templates, workouts]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

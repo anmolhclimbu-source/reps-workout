@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { coachBaseline, lastLoggedBest, relatedExerciseIds, relatedHistoryFloorKg } from "@/lib/history";
 import { filterExercises, lastSessionBest } from "@/lib/logic";
 import { adviseReplacement, inferCategory, similarExerciseNames, workingWeightKg } from "@/lib/replace";
 import { useStore } from "@/lib/store";
@@ -43,8 +44,10 @@ export function ReplaceExerciseSheet({
   const { exercises, workouts } = useStore();
   const [query, setQuery] = useState("");
   const sourceExercise = exercises.find((item) => item.id === source.exerciseId) ?? null;
-  const historyKg = lastSessionBest(source.exerciseId, workouts)?.kg ?? 0;
-  const sourceKg = workingWeightKg(source.sets) || historyKg;
+  const sourceRelated = relatedExerciseIds(source.exerciseId, exercises);
+  const historyKg = lastLoggedBest(source.exerciseId, workouts, sourceRelated)?.kg ?? lastSessionBest(source.exerciseId, workouts)?.kg ?? 0;
+  const sourceBaseline = sourceExercise ? coachBaseline(sourceExercise.name) : null;
+  const sourceKg = workingWeightKg(source.sets) || historyKg || sourceBaseline?.kg || 0;
 
   const swapSource = useMemo(() => findSwapSource(sourceName), [sourceName]);
 
@@ -80,23 +83,40 @@ export function ReplaceExerciseSheet({
   const rows = query.trim() ? searched : similar;
 
   function adviceFor(exercise: Exercise, option: SwapOption | null): SwapAdvice | null {
-    const history = lastSessionBest(exercise.id, workouts);
+    const related = relatedExerciseIds(exercise.id, exercises);
+    const history = lastLoggedBest(exercise.id, workouts, related) ?? lastSessionBest(exercise.id, workouts, related);
+    const floor = relatedHistoryFloorKg({ id: exercise.id, name: exercise.name }, workouts, exercises);
+    const targetBaseline = coachBaseline(exercise.name);
     if (option) {
       const basisName = option.basis ? normaliseName(option.basis.name) : null;
       const basisExercise = basisName ? exercises.find((item) => normaliseName(item.name) === basisName) : null;
+      const basisRelated = basisExercise ? relatedExerciseIds(basisExercise.id, exercises) : [];
       return adviseSwap({
         option,
         history,
         sourceKg,
-        basisKg: basisExercise ? (lastSessionBest(basisExercise.id, workouts)?.kg ?? null) : null,
+        basisKg: basisExercise ? (lastLoggedBest(basisExercise.id, workouts, basisRelated)?.kg ?? null) : null,
+        sourceBaselineKg: swapSource?.sourceBaselineKg ?? sourceBaseline?.kg ?? null,
+        targetBaselineKg: targetBaseline?.kg ?? null,
+        relatedFloorKg: floor,
       });
     }
-    return adviseReplacement({
-      history,
+    if (history) {
+      return { kg: history.kg, reps: history.reps, suggested: false };
+    }
+    const generic = adviseReplacement({
+      history: null,
       sourceKg,
       sourceCategory: inferCategory(sourceName, sourceExercise?.category),
       targetCategory: exercise.category,
     });
+    if (generic && generic.suggested && floor > 0 && generic.kg < floor) {
+      return { ...generic, kg: floor };
+    }
+    if (generic) return generic;
+    if (targetBaseline) return { kg: targetBaseline.kg, reps: null, suggested: false, baseline: true };
+    if (floor > 0) return { kg: floor, reps: null, suggested: true };
+    return null;
   }
 
   const hasSuggested = rows.some(({ exercise, option }) => adviceFor(exercise, option)?.suggested);

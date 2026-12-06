@@ -13,7 +13,8 @@ import { SwipeSetRow } from "@/components/swipe-set-row";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { formatCompactSet, formatDurationMs, formatElapsed, formatSet, formatVolume } from "@/lib/format";
+import { previousColumnText, previousFor, prefillKg } from "@/lib/history";
+import { formatDurationMs, formatElapsed, formatSet, formatVolume } from "@/lib/format";
 import { replaceWorkoutExercise } from "@/lib/replace";
 import {
   addedSet,
@@ -25,7 +26,6 @@ import {
   newId,
   removeSetAt,
   plannedSetCount,
-  previousCompletedSets,
   prExerciseIds,
   setBadge,
   setTypeOf,
@@ -179,7 +179,7 @@ export function WorkoutScreen() {
       <div className="grid gap-3">
         {workout.exercises.map((exercise, exerciseIndex) => {
           const meta = exercises.find((item) => item.id === exercise.exerciseId);
-          const previous = previousCompletedSets(exercise.exerciseId, workout.startedAt, workouts);
+          const previous = previousFor(exercise.exerciseId, workout.startedAt, workouts, exercises);
           return (
             <section key={exercise.id} className="rounded-2xl border border-border bg-card p-3.5">
               <div className="flex items-start justify-between gap-2">
@@ -199,7 +199,7 @@ export function WorkoutScreen() {
                   ···
                 </button>
               </div>
-              <div className="mt-3 grid grid-cols-[2.75rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 text-[11px] font-semibold tracking-wide text-faint">
+              <div className="mt-3 grid grid-cols-[2.5rem_minmax(5.6rem,auto)_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 text-[11px] font-semibold tracking-wide text-faint">
                 <span className="text-center">SET</span>
                 <span className="text-center">PREVIOUS</span>
                 <span className="text-center">KG</span>
@@ -211,7 +211,6 @@ export function WorkoutScreen() {
               ) : null}
               {exercise.sets.map((set, setIndex) => {
                 const workingIndex = workingSetNumber(exercise.sets, setIndex);
-                const earlier = workingIndex == null ? null : previous?.[workingIndex - 1];
                 return (
                 <SwipeSetRow
                   key={set.id}
@@ -219,7 +218,7 @@ export function WorkoutScreen() {
                   onSwipeStart={() => setOpenRow(set.id)}
                   onDelete={() => deleteSet(exerciseIndex, setIndex)}
                 >
-                <div className="grid grid-cols-[2.75rem_4.4rem_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 py-0.5">
+                <div className="grid grid-cols-[2.5rem_minmax(5.6rem,auto)_1fr_1fr_2.75rem] items-center gap-1.5 px-0.5 py-0.5">
                   <button
                     type="button"
                     aria-label={`Set ${setBadge(exercise.sets, setIndex)}, change type`}
@@ -235,8 +234,16 @@ export function WorkoutScreen() {
                       {setBadge(exercise.sets, setIndex)}
                     </span>
                   </button>
-                  <span className="truncate text-center text-xs text-faint">
-                    {earlier ? formatCompactSet(earlier.kg, earlier.reps) : "—"}
+                  <span className="text-center text-[11px] leading-tight text-faint">
+                    {(() => {
+                      const cell = previousColumnText(previous, (workingIndex ?? 1) - 1);
+                      return (
+                        <>
+                          <span className="block truncate">{cell.weight}</span>
+                          {cell.caption ? <span className="block text-[9px]">{cell.caption}</span> : null}
+                        </>
+                      );
+                    })()}
                   </span>
                   <NumField
                     label={`Set ${setIndex + 1} kilograms`}
@@ -325,13 +332,14 @@ export function WorkoutScreen() {
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-8">
               <ExerciseBrowser
                 onPick={(exerciseId) => {
-                  const previous = previousCompletedSets(exerciseId, workout.startedAt, workouts);
+                  const previous = previousFor(exerciseId, workout.startedAt, workouts, exercises);
+                  const logged = previous?.origin === "log" ? previous.sets : null;
                   const entry: WorkoutExercise = {
                     id: newId(),
                     exerciseId,
                     restS: 90,
                     notes: "",
-                    sets: makeSets(previous?.length || 3, previous?.[0]?.kg ?? 0, previous?.[0]?.reps ?? 8, previous),
+                    sets: makeSets(logged?.length || 3, prefillKg(previous, 0, 0), previous?.sets[0]?.reps || 8, logged),
                   };
                   patch((current) => ({ ...current, exercises: [...current.exercises, entry] }));
                   setPicker(false);

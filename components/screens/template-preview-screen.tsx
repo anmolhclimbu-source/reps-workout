@@ -7,7 +7,8 @@ import { ChevronLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { formatCompactSet } from "@/lib/format";
-import { activeWorkout, previousCompletedSets, repsLabel } from "@/lib/logic";
+import { previousFor } from "@/lib/history";
+import { activeWorkout, repsLabel } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 
 export function TemplatePreviewScreen() {
@@ -55,7 +56,7 @@ export function TemplatePreviewScreen() {
       </div>
       <h1 className="mt-3 text-[32px] leading-none font-bold tracking-tight">{template.name}</h1>
       <p className="mt-2 text-sm text-faint">
-        {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. Weights are from the last time you logged each one.
+        {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. Weights are from the last time you logged each one, or Coach&apos;s baseline if you have not logged it yet.
       </p>
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
       <div className="mt-5 grid gap-3">
@@ -64,7 +65,7 @@ export function TemplatePreviewScreen() {
         ) : (
           template.exercises.map((exercise) => {
             const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";
-            const last = previousCompletedSets(exercise.exerciseId, Number.POSITIVE_INFINITY, workouts);
+            const last = previousFor(exercise.exerciseId, Number.POSITIVE_INFINITY, workouts, exercises);
             return (
               <section key={exercise.id} className="rounded-2xl border border-border bg-card p-4">
                 <h2 className="text-[17px] font-semibold">{name}</h2>
@@ -73,7 +74,11 @@ export function TemplatePreviewScreen() {
                   {exercise.restS ? ` · ${exercise.restS}s rest` : ""}
                 </p>
                 <p className="mt-1 text-sm text-faint">
-                  {last ? `Last ${last.map((set) => formatCompactSet(set.kg, set.reps)).join(", ")}` : "No history yet"}
+                  {last?.origin === "log"
+                    ? `Last time: ${last.sets.map((set) => formatCompactSet(set.kg, set.reps)).join(", ")}`
+                    : last?.origin === "baseline"
+                      ? `Coach baseline: ${last.sets[0]?.kg} kg${last.per ? ` per ${last.per}` : ""}`
+                      : "No history yet"}
                 </p>
                 {exercise.notes ? <p className="mt-2 text-sm text-muted-foreground">{exercise.notes}</p> : null}
               </section>

@@ -6,8 +6,9 @@ import {
   ensureCoachExercises,
   ensureSwapExercises,
 } from "./coach";
+import { withSeededBodyWeights, DEFAULT_TARGET_DATE, DEFAULT_TARGET_WEIGHT_KG } from "./body-weight";
 import { durationMinutes, setTypeOf } from "./logic";
-import type { Exercise, OutboxItem, Settings, Template, Workout } from "./types";
+import type { BodyWeightEntry, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
 
 export interface MigratableState {
   exercises: Exercise[];
@@ -15,6 +16,7 @@ export interface MigratableState {
   workouts: Workout[];
   settings: Settings;
   outbox: OutboxItem[];
+  bodyWeights?: BodyWeightEntry[];
 }
 
 export interface MigrationResult<T extends MigratableState> {
@@ -40,6 +42,7 @@ function tagSetTypes(workouts: Workout[]): Workout[] {
  * Version 1 archives Push, Pull, and Legs and adds the coach templates.
  * Version 2 records a set type on every set. Old toFailure flags become failure.
  * Version 3 adds the exercises Coach's swap list needs.
+ * Version 4 seeds the body-weight log (if empty) and the 72 kg target.
  */
 export function migrateAppState<T extends MigratableState>(state: T, now: number): MigrationResult<T> {
   let current = state;
@@ -61,8 +64,19 @@ export function migrateAppState<T extends MigratableState>(state: T, now: number
     current = {
       ...current,
       exercises: swaps.exercises,
-      settings: { ...current.settings, dataVersion: DATA_VERSION },
+      settings: { ...current.settings, dataVersion: 3 },
     };
+    changed = true;
+  }
+  if ((current.settings.dataVersion ?? 0) < 4) {
+    const seeded = withSeededBodyWeights(current.bodyWeights);
+    const settings = {
+      ...current.settings,
+      targetWeightKg: current.settings.targetWeightKg || DEFAULT_TARGET_WEIGHT_KG,
+      targetWeightDate: current.settings.targetWeightDate || DEFAULT_TARGET_DATE,
+      dataVersion: DATA_VERSION,
+    };
+    current = { ...current, bodyWeights: seeded.entries, settings };
     changed = true;
   }
   return { state: current, changed };

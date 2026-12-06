@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adviseReplacement, replaceWorkoutExercise, similarExerciseNames } from "./replace";
+import { adviseReplacement, inferCategory, replaceWorkoutExercise, similarExerciseNames } from "./replace";
 import type { WorkoutExercise } from "./types";
 
 function entry(sets: WorkoutExercise["sets"]): WorkoutExercise {
@@ -104,5 +104,17 @@ describe("replaceWorkoutExercise", () => {
     ]);
     expect(blocks[1]?.notes).toBe("Bench ~30 deg");
     expect(blocks[1]?.restS).toBe(90);
+  });
+});
+
+describe("custom exercise fallback", () => {
+  it("finds incline presses for a custom Iso-Lateral Incline Press", () => {
+    const names = similarExerciseNames("Iso-Lateral Incline Press");
+    expect(names).toContain("Incline Smith Press");
+    expect(names).toContain("Incline Bench Press (Dumbbell)");
+  });
+  it("treats iso-lateral as a machine when saved as Other", () => {
+    expect(inferCategory("Iso-Lateral Incline Press", "Other")).toBe("Machine");
+    expect(inferCategory("Bench Press (Dumbbell)", "Dumbbell")).toBe("Dumbbell");
   });
 });

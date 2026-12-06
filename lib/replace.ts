@@ -112,11 +112,54 @@ export const EQUIPMENT_INCREMENT: Record<Category, number> = {
   Other: 2.5,
 };
 
+/**
+ * Fallback for custom exercises that are not in any group: match on words in
+ * the name. Order matters; the first match wins.
+ */
+export const KEYWORD_GROUPS: readonly [RegExp, string][] = [
+  [/incline.*(press|bench)|(press|bench).*incline/i, "incline-press"],
+  [/decline/i, "decline-press"],
+  [/(fly|flye|pec deck|crossover)/i, "chest-fly"],
+  [/(shoulder|overhead|military|arnold).*press|press.*shoulder/i, "shoulder-press"],
+  [/(lateral|side|front|y) raise/i, "lateral-raise"],
+  [/(face pull|rear delt|reverse fly)/i, "rear-delt"],
+  [/(chest press|bench press|push ?up|\bdip)/i, "flat-press"],
+  [/(pulldown|pull ?down|pull ?up|chin ?up)/i, "pulldown"],
+  [/row/i, "row"],
+  [/(hip thrust|glute bridge)/i, "hip-thrust"],
+  [/(lunge|split squat|step up)/i, "lunge"],
+  [/(squat|leg press|hack)/i, "squat"],
+  [/(deadlift|rdl|good morning|hinge)/i, "hinge"],
+  [/(leg curl|hamstring curl|nordic)/i, "leg-curl"],
+  [/leg extension/i, "leg-extension"],
+  [/calf/i, "calf"],
+  [/(adductor|abductor)/i, "hip-adductor"],
+  [/(tricep|pushdown|skull|kickback)/i, "triceps"],
+  [/curl/i, "curl"],
+  [/shrug/i, "shrug"],
+  [/(crunch|sit up|leg raise|knee raise|ab wheel)/i, "crunch"],
+  [/press/i, "flat-press"],
+];
+
 export function similarExerciseNames(name: string): string[] {
   for (const names of Object.values(SIMILARITY_GROUPS)) {
     if (names.includes(name)) return names.filter((item) => item !== name);
   }
+  for (const [pattern, key] of KEYWORD_GROUPS) {
+    if (pattern.test(name)) return (SIMILARITY_GROUPS[key] ?? []).filter((item) => item !== name);
+  }
   return [];
+}
+
+/** Custom exercises are often saved as "Other"; guess the equipment from the name. */
+export function inferCategory(name: string, category: Category | null | undefined): Category {
+  if (category && category !== "Other") return category;
+  if (/(dumbbell|\bdb\b)/i.test(name)) return "Dumbbell";
+  if (/smith/i.test(name)) return "Smith";
+  if (/cable/i.test(name)) return "Cable";
+  if (/barbell|\bbb\b/i.test(name)) return "Barbell";
+  if (/(machine|iso-?lateral|hammer|plate|leg press|pec deck|hack)/i.test(name)) return "Machine";
+  return category ?? "Other";
 }
 
 export function roundToIncrement(kg: number, increment: number): number {

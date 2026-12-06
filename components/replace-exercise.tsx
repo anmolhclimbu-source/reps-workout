@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { formatKg, formatSet } from "@/lib/format";
 import { filterExercises, lastSessionBest } from "@/lib/logic";
-import { adviseReplacement, similarExerciseNames, workingWeightKg } from "@/lib/replace";
+import { adviseReplacement, inferCategory, similarExerciseNames, workingWeightKg } from "@/lib/replace";
 import { useStore } from "@/lib/store";
 import type { Exercise, WorkoutExercise } from "@/lib/types";
 
@@ -45,7 +45,7 @@ export function ReplaceExerciseSheet({
     return adviseReplacement({
       history: lastSessionBest(exercise.id, workouts),
       sourceKg,
-      sourceCategory: sourceExercise?.category ?? "Other",
+      sourceCategory: inferCategory(sourceName, sourceExercise?.category),
       targetCategory: exercise.category,
     });
   }

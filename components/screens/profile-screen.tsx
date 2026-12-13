@@ -6,6 +6,7 @@ import { periodStats, recentPrs } from "@/lib/logic";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { BarChart } from "@/components/charts";
+import { ProgressPanel } from "@/components/progress-panel";
 import { sessionsInWindow, weeklyStats, windowMessage } from "@/lib/stats";
 import { cn } from "cn";
 
@@ -37,6 +38,7 @@ export function ProfileScreen() {
       </div>
       <h1 className="text-[34px] leading-none font-bold tracking-tight">Profile</h1>
       <p className="mt-2 text-sm text-faint">Your log lives on this phone. Kilograms only.</p>
+      <ProgressPanel />
       <section className="mt-5 rounded-2xl border border-border bg-card p-4" aria-label="Sessions in the last 8 days">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[15px] font-semibold">Last 8 days</h2>

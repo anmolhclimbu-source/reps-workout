@@ -8,19 +8,54 @@ export const COACH_EXERCISE_ALIASES: Record<string, string> = {
   "Seated Cable Row": "Seated Row (Cable)",
   "Cable Lateral Raise": "Lateral Raise (Cable)",
   "Face Pull": "Face Pull (Cable)",
+  "Cable Face Pull": "Face Pull (Cable)",
   "Leg Press": "Leg Press (Machine)",
   "Leg Extension": "Leg Extension (Machine)",
   "Hip Adductor": "Hip Adductor (Machine)",
+  "Pec Deck": "Pec Deck (Machine)",
+  "Chest Press Machine": "Chest Press (Machine)",
+  "DB Shoulder Press": "Shoulder Press (Dumbbell)",
+  "Cable Triceps Extension": "Triceps Extension (Cable)",
+  "DB Overhead Triceps Extension": "Overhead Triceps Extension (Dumbbell)",
+  "Single-Arm DB Row": "Single Arm Row (Dumbbell)",
+  "Reverse Fly (Pec Deck)": "Reverse pec deck",
+  "Barbell Curl": "Bicep Curl (Barbell)",
+  "DB Hammer Curl": "Hammer Curl (Dumbbell)",
+  "Barbell Squat": "Squat (Barbell)",
+  "Barbell Hip Thrust": "Hip Thrust (Barbell)",
+  "Romanian Deadlift": "Romanian Deadlift (Barbell)",
+  "Calf Raise (Leg Press)": "Calf Press (Leg Press)",
 };
 
 export const COACH_NEW_EXERCISES: { name: string; bodyPart: BodyPart; category: Category }[] = [
   { name: "Incline Smith Press", bodyPart: "Chest", category: "Smith" },
   { name: "Seated Leg Curl", bodyPart: "Legs", category: "Machine" },
+  { name: "Captain's Chair Leg Raise", bodyPart: "Core", category: "Bodyweight" },
 ];
 
 export const ARCHIVED_TEMPLATE_NAMES = ["Push Day", "Pull Day", "Legs And Abs"] as const;
 
-export const DATA_VERSION = 5;
+/** The Upper/Lower plans this split replaces. Kept on the phone, hidden from Start. */
+export const RETIRED_TEMPLATE_IDS = ["tpl-upper-full", "tpl-lower-full", "tpl-upper-short", "tpl-lower-short"] as const;
+
+export const RETIRED_TEMPLATE_NAMES = ["Upper Full", "Lower Full", "Upper Short", "Lower Short"] as const;
+
+export const DATA_VERSION = 7;
+
+export const PUSH_SHORT_DESCRIPTION =
+  "2 hard working sets per exercise (≤40 min, hard stop 21:30). Warm up properly first. Compound (Incline Smith): Set 1 at 1–2 reps in reserve, Set 2 to true failure. Isolations/cables: take BOTH sets to true failure.";
+
+export const PULL_SHORT_DESCRIPTION =
+  "2 hard working sets per exercise (≤40 min, hard stop 21:30). Use lifting straps on both pulls. Warm up properly first. Big pulls (Lat Pulldown, Seated Row): Set 1 at 1–2 reps in reserve, Set 2 to true failure. Face Pull & Barbell Curl: take BOTH sets to true failure.";
+
+export const LEGS_SHORT_DESCRIPTION =
+  "2 hard working sets per exercise (≤40 min, hard stop 21:30). Warm up properly first. Heavy compounds (Squat, Leg Press): Set 1 at 1–2 reps in reserve, Set 2 to technical failure (safety arms set on Squat). Leg Curl & Calf Raise: take BOTH sets to true failure, supersetted.";
+
+const TEMPLATE_DESCRIPTIONS: Record<string, string> = {
+  "Push Short": PUSH_SHORT_DESCRIPTION,
+  "Pull Short": PULL_SHORT_DESCRIPTION,
+  "Legs Short": LEGS_SHORT_DESCRIPTION,
+};
 
 type CoachRow = {
   template: string;
@@ -35,36 +70,52 @@ type CoachRow = {
 
 /** The coach's plan, one row per exercise. Reps stay as written, including ranges. */
 export const COACH_ROWS: CoachRow[] = [
-  { template: "Upper Full", order: 1, exercise: "Incline Smith Press", sets: 4, reps: "8-10", kg: 40, rest: 90, notes: "Bench ~30 deg" },
-  { template: "Upper Full", order: 2, exercise: "Lat Pulldown", sets: 3, reps: "10-12", kg: 54, rest: 90, notes: "Straps if grip fails; machine jumps 54->61" },
-  { template: "Upper Full", order: 3, exercise: "Chest Press (Machine)", sets: 3, reps: "7-8", kg: 50, rest: 90, notes: "Neutral grip for wrists" },
-  { template: "Upper Full", order: 4, exercise: "Seated Cable Row", sets: 3, reps: "10", kg: 50, rest: 90, notes: "Straps ok; 1s squeeze" },
-  { template: "Upper Full", order: 5, exercise: "Cable Lateral Raise", sets: 3, reps: "13-15", kg: 6.25, rest: 60, notes: "Next jump 8.75" },
-  { template: "Upper Full", order: 6, exercise: "Face Pull", sets: 2, reps: "15", kg: 13.75, rest: 60, notes: "" },
-  { template: "Upper Full", order: 7, exercise: "Bicep Curl (Barbell)", sets: 2, reps: "8-10", kg: 30, rest: 60, notes: "" },
-  { template: "Upper Full", order: 8, exercise: "Triceps Extension (Cable)", sets: 2, reps: "10-12", kg: 31.25, rest: 60, notes: "" },
-  { template: "Lower Full", order: 1, exercise: "Squat (Barbell)", sets: 3, reps: "6-8", kg: 87.5, rest: 120, notes: "Warmups 20x8 50x6 70x3" },
-  { template: "Lower Full", order: 2, exercise: "Hip Thrust (Barbell)", sets: 3, reps: "10", kg: 55, rest: 90, notes: "" },
-  { template: "Lower Full", order: 3, exercise: "Leg Press", sets: 3, reps: "12", kg: 105, rest: 90, notes: "" },
-  { template: "Lower Full", order: 4, exercise: "Seated Leg Curl", sets: 3, reps: "10", kg: 60, rest: 60, notes: "" },
-  { template: "Lower Full", order: 5, exercise: "Leg Extension", sets: 3, reps: "10-12", kg: 65, rest: 60, notes: "" },
-  { template: "Lower Full", order: 6, exercise: "Hip Adductor", sets: 2, reps: "12-15", kg: 92.5, rest: 60, notes: "" },
-  { template: "Lower Full", order: 7, exercise: "Cable Crunch", sets: 2, reps: "10-12", kg: 23.75, rest: 60, notes: "Ribs down, controlled" },
-  { template: "Upper Short", order: 1, exercise: "Incline Smith Press", sets: 3, reps: "8-10", kg: 40, rest: 90, notes: "Hard stop 21:30" },
-  { template: "Upper Short", order: 2, exercise: "Lat Pulldown", sets: 3, reps: "10-12", kg: 54, rest: 90, notes: "Straps" },
-  { template: "Upper Short", order: 3, exercise: "Seated Cable Row", sets: 2, reps: "10", kg: 50, rest: 90, notes: "" },
-  { template: "Upper Short", order: 4, exercise: "Cable Lateral Raise", sets: 2, reps: "13-15", kg: 6.25, rest: 60, notes: "" },
-  { template: "Lower Short", order: 1, exercise: "Squat (Barbell)", sets: 3, reps: "6-8", kg: 87.5, rest: 120, notes: "Hard stop 21:30" },
-  { template: "Lower Short", order: 2, exercise: "Leg Press", sets: 2, reps: "12", kg: 105, rest: 90, notes: "" },
-  { template: "Lower Short", order: 3, exercise: "Seated Leg Curl", sets: 2, reps: "10", kg: 60, rest: 60, notes: "" },
-  { template: "Lower Short", order: 4, exercise: "Cable Crunch", sets: 2, reps: "10-12", kg: 23.75, rest: 60, notes: "" },
+  { template: "Push Full", order: 1, exercise: "Incline Smith Press", sets: 3, reps: "8-10", kg: 55, rest: 120, notes: "Bench ~30 deg" },
+  { template: "Push Full", order: 2, exercise: "Chest Press Machine", sets: 2, reps: "8-10", kg: 50, rest: 90, notes: "" },
+  { template: "Push Full", order: 3, exercise: "Pec Deck", sets: 2, reps: "8-12", kg: 57.5, rest: 90, notes: "" },
+  { template: "Push Full", order: 4, exercise: "DB Shoulder Press", sets: 2, reps: "8-10", kg: 14, rest: 120, notes: "Neutral grip. Each dumbbell." },
+  { template: "Push Full", order: 5, exercise: "Cable Lateral Raise", sets: 2, reps: "12-15", kg: 6.25, rest: 90, notes: "" },
+  { template: "Push Full", order: 6, exercise: "Cable Triceps Extension", sets: 2, reps: "10-12", kg: 23.75, rest: 90, notes: "" },
+  { template: "Push Full", order: 7, exercise: "DB Overhead Triceps Extension", sets: 2, reps: "10-12", kg: 10, rest: 90, notes: "" },
+  { template: "Push Full", order: 8, exercise: "Cable Crunch", sets: 2, reps: "12-15", kg: 23.75, rest: 75, notes: "Crunch machine is fine. Rest 60–90s." },
+  { template: "Push Full", order: 9, exercise: "Captain's Chair Leg Raise", sets: 2, reps: "10-12", kg: 0, rest: 75, notes: "Bodyweight. Rest 60–90s." },
+  { template: "Pull Full", order: 1, exercise: "Lat Pulldown", sets: 3, reps: "10-12", kg: 54, rest: 120, notes: "Straps." },
+  { template: "Pull Full", order: 2, exercise: "Seated Cable Row", sets: 2, reps: "8-10", kg: 50, rest: 120, notes: "Straps. Neutral grip." },
+  { template: "Pull Full", order: 3, exercise: "Single-Arm DB Row", sets: 2, reps: "10-12", kg: 18, rest: 90, notes: "Each arm. Straps." },
+  { template: "Pull Full", order: 4, exercise: "Reverse Fly (Pec Deck)", sets: 2, reps: "12-15", kg: 30, rest: 90, notes: "" },
+  { template: "Pull Full", order: 5, exercise: "Cable Face Pull", sets: 2, reps: "15", kg: 13.75, rest: 90, notes: "" },
+  { template: "Pull Full", order: 6, exercise: "Barbell Curl", sets: 2, reps: "6-8", kg: 30, rest: 90, notes: "" },
+  { template: "Pull Full", order: 7, exercise: "DB Hammer Curl", sets: 2, reps: "8-10", kg: 12, rest: 90, notes: "Each dumbbell." },
+  { template: "Legs Full", order: 1, exercise: "Barbell Squat", sets: 3, reps: "6-8", kg: 90, rest: 120, notes: "" },
+  { template: "Legs Full", order: 2, exercise: "Barbell Hip Thrust", sets: 2, reps: "10-12", kg: 65, rest: 120, notes: "" },
+  { template: "Legs Full", order: 3, exercise: "Romanian Deadlift", sets: 2, reps: "8-10", kg: 50, rest: 120, notes: "Straps." },
+  { template: "Legs Full", order: 4, exercise: "Leg Press", sets: 2, reps: "12", kg: 105, rest: 90, notes: "" },
+  { template: "Legs Full", order: 5, exercise: "Seated Leg Curl", sets: 2, reps: "10-12", kg: 60, rest: 90, notes: "" },
+  { template: "Legs Full", order: 6, exercise: "Leg Extension", sets: 2, reps: "10-12", kg: 65, rest: 90, notes: "" },
+  { template: "Legs Full", order: 7, exercise: "Calf Raise (Leg Press)", sets: 2, reps: "12-15", kg: 60, rest: 60, notes: "" },
+  { template: "Legs Full", order: 8, exercise: "Cable Crunch", sets: 2, reps: "12-15", kg: 23.75, rest: 75, notes: "Crunch machine is fine. Rest 60–90s." },
+  { template: "Legs Full", order: 9, exercise: "Captain's Chair Leg Raise", sets: 2, reps: "10-12", kg: 0, rest: 60, notes: "Bodyweight." },
+  { template: "Push Short", order: 1, exercise: "Incline Smith Press", sets: 2, reps: "8-10", kg: 55, rest: 120, notes: "Set 1: 1–2 RIR, Set 2: Failure (DB swap 22 kg each)" },
+  { template: "Push Short", order: 2, exercise: "Pec Deck", sets: 2, reps: "8-12", kg: 57.5, rest: 90, notes: "Both sets to failure" },
+  { template: "Push Short", order: 3, exercise: "Cable Lateral Raise", sets: 2, reps: "12-15", kg: 6.25, rest: 90, notes: "Both sets to failure" },
+  { template: "Push Short", order: 4, exercise: "Cable Triceps Extension", sets: 2, reps: "10-12", kg: 23.75, rest: 90, notes: "Both sets to failure" },
+  { template: "Pull Short", order: 1, exercise: "Lat Pulldown", sets: 2, reps: "10-12", kg: 54, rest: 120, notes: "Set 1: 1–2 RIR, Set 2: Failure" },
+  { template: "Pull Short", order: 2, exercise: "Seated Cable Row", sets: 2, reps: "8-10", kg: 50, rest: 120, notes: "Set 1: 1–2 RIR, Set 2: Failure" },
+  { template: "Pull Short", order: 3, exercise: "Cable Face Pull", sets: 2, reps: "15", kg: 13.75, rest: 90, notes: "Both sets to failure" },
+  { template: "Pull Short", order: 4, exercise: "Barbell Curl", sets: 2, reps: "6-8", kg: 30, rest: 90, notes: "Both sets to failure" },
+  { template: "Legs Short", order: 1, exercise: "Barbell Squat", sets: 2, reps: "6-8", kg: 90, rest: 120, notes: "Set 1: 1–2 RIR, Set 2: Technical failure (safeties set)" },
+  { template: "Legs Short", order: 2, exercise: "Leg Press", sets: 2, reps: "12", kg: 105, rest: 90, notes: "Set 1: 1–2 RIR, Set 2: Failure" },
+  { template: "Legs Short", order: 3, exercise: "Seated Leg Curl", sets: 2, reps: "10-12", kg: 60, rest: 90, notes: "Both sets to failure" },
+  { template: "Legs Short", order: 4, exercise: "Calf Raise (Leg Press)", sets: 2, reps: "12-15", kg: 60, rest: 60, notes: "Supersetted between Leg Curl sets (Est) · Both sets to failure" },
 ];
 
 const TEMPLATE_IDS: Record<string, string> = {
-  "Upper Full": "tpl-upper-full",
-  "Lower Full": "tpl-lower-full",
-  "Upper Short": "tpl-upper-short",
-  "Lower Short": "tpl-lower-short",
+  "Push Full": "tpl-push-full",
+  "Pull Full": "tpl-pull-full",
+  "Legs Full": "tpl-legs-full",
+  "Push Short": "tpl-push-short",
+  "Pull Short": "tpl-pull-short",
+  "Legs Short": "tpl-legs-short",
 };
 
 export function canonicalExerciseName(name: string): string {
@@ -95,11 +146,12 @@ export function buildCoachTemplates(resolveId: (canonicalName: string) => string
         sets: row.sets,
         reps: repsLowerBound(row.reps),
         repsTarget: row.reps,
-        lastSetToFailure: true,
+        lastSetToFailure: false,
         weightKg: row.kg,
         restS: row.rest,
-        notes: withFailureNote(row.notes),
+        notes: row.notes,
       }));
+    const description = TEMPLATE_DESCRIPTIONS[name];
     return {
       id,
       name,
@@ -108,6 +160,7 @@ export function buildCoachTemplates(resolveId: (canonicalName: string) => string
       updatedAt: now,
       position: index,
       archived: false,
+      ...(description ? { description } : {}),
     };
   });
 }

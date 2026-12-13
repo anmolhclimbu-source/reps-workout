@@ -6,8 +6,19 @@ export const DEFAULT_BUDGET_MIN = 60;
 export const SOFT_WARNING_SHARE = 0.8;
 export const SHIFT_WARNINGS_MIN = [15, 5] as const;
 
-/** Short templates 30 min, Full 75 min, anything else 60. */
+const NAMED_BUDGETS: Record<string, number> = {
+  "push full": 75,
+  "pull full": 67,
+  "legs full": 75,
+  "push short": 40,
+  "pull short": 40,
+  "legs short": 40,
+};
+
+/** Named PPL plans use Coach's minutes. Other Short templates are 30, Full 75, and the rest 60. */
 export function budgetForTemplate(name: string): number {
+  const named = NAMED_BUDGETS[name.trim().toLowerCase()];
+  if (named) return named;
   if (/\bshort\b/i.test(name)) return SHORT_BUDGET_MIN;
   if (/\bfull\b/i.test(name)) return FULL_BUDGET_MIN;
   return DEFAULT_BUDGET_MIN;

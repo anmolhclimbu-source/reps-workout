@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
+import { DragHandle, MoveButtons, ReorderList } from "@/components/reorder-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +36,7 @@ export function TemplateScreen() {
 
 function TemplateEditor({ initial, position }: { initial: Template | null; position: number }) {
   const router = useRouter();
-  const { exercises, saveTemplate } = useStore();
+  const { exercises, saveTemplate, deleteTemplate } = useStore();
   const [draft, setDraft] = useState<Template>(() =>
     initial
       ? structuredClone(initial)
@@ -49,6 +51,7 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
   );
   const [picker, setPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   function updateExercise(index: number, patch: Partial<TemplateExercise>) {
     setDraft((current) =>
@@ -79,7 +82,13 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
               setError("Add at least one exercise.");
               return;
             }
-            const saved = { ...draft, name: draft.name.trim(), updatedAt: Date.now() };
+            const description = draft.description?.trim() ?? "";
+            const saved = {
+              ...draft,
+              name: draft.name.trim(),
+              updatedAt: Date.now(),
+              ...(description ? { description } : { description: undefined }),
+            };
             void saveTemplate(saved)
               .then(() => router.push("/"))
               .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not save."));
@@ -89,6 +98,7 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
         </button>
       </div>
       <h1 className="mt-3 text-[32px] font-bold tracking-tight">{initial ? "Edit template" : "New template"}</h1>
+      <p className="mt-1 text-sm text-faint">Drag the handle to reorder. The arrows and the arrow keys move one step.</p>
       <Input
         aria-label="Template name"
         value={draft.name}
@@ -96,24 +106,36 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         className="mt-4 h-12 text-lg font-semibold"
       />
+      <Textarea
+        aria-label="Template description"
+        value={draft.description ?? ""}
+        placeholder="Shown at the top of this workout"
+        className="mt-3 min-h-20"
+        onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+      />
       {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
-      <div className="mt-4 grid gap-3">
-        {draft.exercises.map((exercise, index) => {
+      <ReorderList
+        items={draft.exercises}
+        gap={12}
+        className="mt-4"
+        onReorder={(next) => setDraft({ ...draft, exercises: next })}
+        renderItem={(exercise, index) => {
           const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";
           return (
-            <section key={exercise.id} className="rounded-2xl border border-border bg-card p-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-[16px] font-semibold">{name}</h2>
-                <div className="flex">
-                  <button type="button" aria-label="Move up" className="grid size-9 place-items-center" onClick={() => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, -1) })}>
-                    <ChevronUp className="size-4" />
-                  </button>
-                  <button type="button" aria-label="Move down" className="grid size-9 place-items-center" onClick={() => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, 1) })}>
-                    <ChevronDown className="size-4" />
-                  </button>
+            <section className="rounded-2xl border border-border bg-card p-3.5">
+              <div className="flex items-start gap-1">
+                <DragHandle index={index} label={name} />
+                <h2 className="min-w-0 flex-1 pt-2.5 text-[16px] font-semibold">{name}</h2>
+                <div className="flex shrink-0">
+                  <MoveButtons
+                    index={index}
+                    count={draft.exercises.length}
+                    label={name}
+                    onMove={(dir) => setDraft({ ...draft, exercises: moveItem(draft.exercises, index, dir) })}
+                  />
                   <button
                     type="button"
-                    aria-label="Remove exercise"
+                    aria-label={`Remove ${name}`}
                     className="grid size-9 place-items-center text-destructive"
                     onClick={() => setDraft({ ...draft, exercises: draft.exercises.filter((row) => row.id !== exercise.id) })}
                   >
@@ -152,11 +174,28 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
               />
             </section>
           );
-        })}
-      </div>
+        }}
+      />
       <Button variant="secondary" className="mt-4 h-12 w-full text-base font-semibold" onClick={() => setPicker(true)}>
         <Plus className="size-4" /> Add exercise
       </Button>
+      {initial ? (
+        <button type="button" className="mt-4 w-full py-2 text-sm text-destructive" onClick={() => setConfirmDelete(true)}>
+          Delete template
+        </button>
+      ) : null}
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete template?"
+        body="Past workouts stay. The template is removed from this phone and, on the next sync, from the sheet."
+        confirmLabel="Delete"
+        danger
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          if (!initial) return;
+          void deleteTemplate(initial.id).then(() => router.push("/"));
+        }}
+      />
 
       {picker ? (
         <div className="fixed inset-0 z-40 bg-black/60">

@@ -33,6 +33,7 @@ import { localNoon, upsertBodyWeight } from "./body-weight";
 import { buildRideWorkout, latestBodyKg, validateRide, type RideInput } from "./ride";
 import { requestPersistence } from "./safety";
 import { buildSeed } from "./seed";
+import { restoreCoachTemplates as restoreCoachPlan } from "./templates";
 import { createSheetIo, runSync } from "./sync";
 import type { BackupFile, BodyWeightEntry, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
 
@@ -61,6 +62,8 @@ interface StoreValue extends StoreSnapshot {
   deleteAllWorkouts: () => Promise<void>;
   saveTemplate: (template: Template) => Promise<void>;
   deleteTemplate: (id: string) => Promise<void>;
+  /** Put Coach's four plans back. Custom templates, workouts, rides, and body weight stay. */
+  restoreCoachTemplates: () => Promise<void>;
   duplicateTemplate: (id: string) => Promise<string>;
   saveTemplateFromWorkout: (workoutId: string) => Promise<string>;
   saveExercise: (exercise: Exercise) => Promise<void>;
@@ -338,6 +341,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setTemplates(next);
         await replaceTemplates(next);
         await enqueue({ id: "templates", kind: "templates", createdAt: Date.now() });
+        await syncNow();
+      },
+      async restoreCoachTemplates() {
+        const now = Date.now();
+        const current = dataRef.current;
+        const restored = restoreCoachPlan(current.exercises, current.templates, now);
+        if (!restored.changed) return;
+        rev.current += 1;
+        const exercisesChanged =
+          restored.exercises.length !== current.exercises.length ||
+          restored.exercises.some((exercise, index) => exercise.id !== current.exercises[index]?.id);
+        dataRef.current = { ...current, exercises: restored.exercises, templates: restored.templates };
+        setExercises(restored.exercises);
+        setTemplates(restored.templates);
+        if (exercisesChanged) await replaceExercises(restored.exercises);
+        await replaceTemplates(restored.templates);
+        await enqueue({ id: "templates", kind: "templates", createdAt: now });
         await syncNow();
       },
       async duplicateTemplate(id: string) {

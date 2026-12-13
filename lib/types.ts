@@ -59,6 +59,8 @@ export interface Template {
   createdAt: number;
   updatedAt: number;
   position: number;
+  /** Shown above the exercises in the preview and in a workout started from this template. */
+  description?: string;
   /** Hidden from the start list. History that used it is kept. */
   archived?: boolean;
 }

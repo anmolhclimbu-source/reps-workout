@@ -8,10 +8,14 @@ const START = localTs(2026, 12, 8, 20, 30);
 const MIN = 60_000;
 
 describe("session time budget", () => {
-  it("defaults Short to 30 and Full to 75", () => {
+  it("defaults Short to 30 and Full to 75, and the PPL plans to Coach's minutes", () => {
     expect(budgetForTemplate("Upper Short")).toBe(30);
     expect(budgetForTemplate("Lower Full")).toBe(75);
     expect(budgetForTemplate("Push Day")).toBe(60);
+    expect(budgetForTemplate("Push Full")).toBe(75);
+    expect(budgetForTemplate("Pull Full")).toBe(67);
+    expect(budgetForTemplate("Push Short")).toBe(40);
+    expect(budgetForTemplate("Legs Short")).toBe(40);
   });
 
   it("is quiet early, warns at 80%, and alerts when over", () => {
@@ -47,11 +51,11 @@ describe("session time budget", () => {
 
   it("stores the budget and stop on the session so a reload keeps them", () => {
     const seed = buildSeed();
-    const upper = seed.templates.find((t) => t.name === "Upper Short")!;
+    const upper = seed.templates.find((t) => t.name === "Push Short")!;
     const stop = shiftEndFrom(START, "21:30");
-    const workout = buildWorkoutFromTemplate(upper, [], START, "w", seed.exercises, { budgetMin: 30, shiftEndAt: stop });
+    const workout = buildWorkoutFromTemplate(upper, [], START, "w", seed.exercises, { budgetMin: 40, shiftEndAt: stop });
     const reloaded = JSON.parse(JSON.stringify(workout));
-    expect(reloaded.budgetMin).toBe(30);
+    expect(reloaded.budgetMin).toBe(40);
     expect(reloaded.shiftEndAt).toBe(stop);
     expect(buildEmptyWorkout(START, "e", "Workout", { budgetMin: 60 }).budgetMin).toBe(60);
   });

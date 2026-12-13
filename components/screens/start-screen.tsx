@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Clock, Plus, Search } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Overflow } from "@/components/overflow";
@@ -19,6 +19,7 @@ import { useStore } from "@/lib/store";
 
 export function StartScreen() {
   const router = useRouter();
+  const logWeight = useSearchParams().get("logWeight") === "1";
   const { templates, workouts, exercises, settings, syncMessage, startEmpty, startFromTemplate, discardWorkout, duplicateTemplate, deleteTemplate } =
     useStore();
   const [query, setQuery] = useState("");
@@ -74,7 +75,7 @@ export function StartScreen() {
       </div>
       <h1 className="text-[34px] leading-none font-bold tracking-tight">Start Workout</h1>
 
-      <BodyWeightCard />
+      <BodyWeightCard key={logWeight ? "log-weight" : "body-weight"} startOpen={logWeight} />
       <ExportReminder />
 
       {searching ? (

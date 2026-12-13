@@ -17,9 +17,9 @@ import {
 import { formatKg } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
-export function BodyWeightCard() {
+export function BodyWeightCard({ startOpen = false }: { startOpen?: boolean }) {
   const { bodyWeights, settings } = useStore();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [now] = useState(() => Date.now());
   const summary = useMemo(
     () => bodyWeightSummary(bodyWeights, settings.targetWeightKg, settings.targetWeightDate, now),

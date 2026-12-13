@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatEffort } from "@/lib/share";
 import Link from "next/link";
+import { RankUpCard } from "@/components/rank-up-card";
+import { sessionCelebration } from "@/lib/ranks";
 import { Bike, ExternalLink } from "lucide-react";
 import { RideDialog } from "@/components/ride-dialog";
 import { RideMap } from "@/components/ride-map";
@@ -19,8 +21,14 @@ export function HistoryDetailScreen() {
   const params = useSearchParams();
   const id = params.get("id");
   const router = useRouter();
-  const { workouts, exercises, saveTemplateFromWorkout } = useStore();
+  const { workouts, exercises, bodyWeights, saveTemplateFromWorkout } = useStore();
   const workout = workouts.find((item) => item.id === id) ?? null;
+  const celebrate = params.get("celebrate") === "1";
+  const [hideParty, setHideParty] = useState(false);
+  const party = useMemo(() => {
+    if (!celebrate || hideParty || !workout || workout.ride || workout.finishedAt == null) return null;
+    return sessionCelebration(workout, workouts, exercises, bodyWeights);
+  }, [bodyWeights, celebrate, exercises, hideParty, workout, workouts]);
 
   if (!workout || workout.finishedAt == null) {
     return (
@@ -45,6 +53,17 @@ export function HistoryDetailScreen() {
         <ChevronLeft className="size-5" /> History
       </Link>
       <h1 className="mt-3 text-[32px] leading-none font-bold tracking-tight">{workout.name}</h1>
+      {party ? (
+        <div className="mt-4">
+          <RankUpCard
+            celebration={party}
+            onDismiss={() => {
+              setHideParty(true);
+              router.replace(`/history/detail?id=${workout.id}`);
+            }}
+          />
+        </div>
+      ) : null}
       <p className="mt-2 text-sm text-muted-foreground">
         {formatDay(workout.startedAt)} · {formatTime(workout.startedAt)}–{formatTime(workout.finishedAt)}
         {typeof workout.durationMin === "number" ? ` · ${workout.durationMin} min` : ""}

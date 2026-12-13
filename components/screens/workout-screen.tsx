@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RankUpCard } from "@/components/rank-up-card";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, Plus } from "lucide-react";
@@ -30,6 +31,7 @@ import {
   bestSet,
   completedSetCount,
   insertSetAt,
+  isWarmup,
   makeSets,
   moveItem,
   newId,
@@ -41,6 +43,7 @@ import {
   workingSetNumber,
   workoutVolume,
 } from "@/lib/logic";
+import { celebrateCompletedSet, type SessionCelebration } from "@/lib/ranks";
 import type { SetType } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { unlockAudio } from "@/lib/audio";
@@ -53,7 +56,7 @@ export function WorkoutScreen() {
   const params = useSearchParams();
   const id = params.get("id");
   const router = useRouter();
-  const { workouts, exercises, templates, settings, patchWorkout, finishWorkout, discardWorkout } = useStore();
+  const { workouts, exercises, templates, settings, bodyWeights, patchWorkout, finishWorkout, discardWorkout } = useStore();
   const workout = workouts.find((w) => w.id === id) ?? null;
   const [now, setNow] = useState(() => Date.now());
   const [picker, setPicker] = useState(false);
@@ -67,6 +70,7 @@ export function WorkoutScreen() {
   const [typePicker, setTypePicker] = useState<{ exerciseIndex: number; setIndex: number } | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ exerciseIndex: number; index: number; set: WorkoutSet } | null>(null);
+  const [party, setParty] = useState<SessionCelebration | null>(null);
 
   useEffect(() => {
     if (!undo) return;
@@ -130,6 +134,9 @@ export function WorkoutScreen() {
 
   function toggleSet(exerciseIndex: number, setIndex: number, at: number) {
     unlockAudio();
+    const entry = workout?.exercises[exerciseIndex];
+    const ticking = entry?.sets[setIndex];
+    const completing = Boolean(ticking && !ticking.completed);
     patch((current) => {
       const exercise = current.exercises[exerciseIndex];
       if (!exercise) return current;
@@ -154,6 +161,19 @@ export function WorkoutScreen() {
             : current.rest,
       };
     });
+    if (!completing || !workout || !entry || !ticking || isWarmup(ticking) || !(ticking.reps > 0)) return;
+    const meta = exercises.find((item) => item.id === entry.exerciseId);
+    if (!meta) return;
+    const next = celebrateCompletedSet({
+      workouts,
+      exercises,
+      bodyWeights,
+      exercise: meta,
+      set: { ...ticking, completed: true },
+      at: workout.startedAt,
+      workoutId: workout.id,
+    });
+    if (next) setParty(next);
   }
 
   const time = timeStatus({ now, startedAt: workout.startedAt, budgetMin: workout.budgetMin, shiftEndAt: workout.shiftEndAt });
@@ -604,7 +624,7 @@ export function WorkoutScreen() {
           <Button
             className="h-11 text-base font-semibold"
             onClick={() => {
-              void finishWorkout(workout.id).then(() => router.replace(`/history/detail?id=${workout.id}`));
+              void finishWorkout(workout.id).then(() => router.replace(`/history/detail?id=${workout.id}&celebrate=1`));
             }}
           >
             Save workout
@@ -679,6 +699,13 @@ export function WorkoutScreen() {
           void discardWorkout(workout.id).then(() => router.replace("/"));
         }}
       />
+      {party ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
+          <div className="pointer-events-auto w-full max-w-[440px]">
+            <RankUpCard celebration={party} onDismiss={() => setParty(null)} />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

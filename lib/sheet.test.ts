@@ -141,6 +141,6 @@ describe("sheet rows", () => {
   it("keeps archived templates when a pull replaces the active list", () => {
     const kept = retainArchivedTemplates(seed.templates, seed.templates.filter((t) => !t.archived));
     expect(kept.filter((t) => t.archived).map((t) => t.name).sort()).toEqual(["Legs And Abs", "Pull Day", "Push Day"]);
-    expect(kept.filter((t) => !t.archived)).toHaveLength(4);
+    expect(kept.filter((t) => !t.archived)).toHaveLength(6);
   });
 });

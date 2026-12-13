@@ -9,7 +9,7 @@ import type { OutboxItem } from "./types";
 const NOW = localTs(2026, 12, 2, 18, 0);
 
 describe("coach template migration", () => {
-  it("archives the original three plans, adds the four coach templates, and keeps workouts", () => {
+  it("archives the original three plans, adds the six PPL templates, and keeps workouts", () => {
     const seed = buildSeed();
     const original = {
       exercises: seed.exercises.filter((e) => e.name !== "Incline Smith Press" && e.name !== "Seated Leg Curl"),
@@ -35,36 +35,44 @@ describe("coach template migration", () => {
       "Push Day",
     ]);
     const active = first.state.templates.filter((t) => !t.archived).map((t) => t.name);
-    expect(active).toEqual(["Upper Full", "Lower Full", "Upper Short", "Lower Short"]);
+    expect(active).toEqual(["Push Full", "Pull Full", "Legs Full", "Push Short", "Pull Short", "Legs Short"]);
     expect(first.state.exercises.some((e) => e.name === "Incline Smith Press")).toBe(true);
     expect(first.state.exercises.some((e) => e.name === "Seated Leg Curl")).toBe(true);
+    expect(first.state.exercises.some((e) => e.name === "Captain's Chair Leg Raise")).toBe(true);
     expect(first.state.workouts.map((w) => w.id)).toEqual(workoutIds);
     expect(first.state.workouts[0]!.exercises[0]!.sets[0]!.setType).toBe("failure");
     expect(first.state.workouts[0]!.exercises[0]!.sets[1]!.setType).toBe("normal");
     expect(first.state.workouts.every((w) => w.finishedAt == null || typeof w.durationMin === "number")).toBe(true);
     expect(first.state.outbox.some((item) => item.id === "templates")).toBe(true);
 
-    const upper = first.state.templates.find((t) => t.name === "Upper Full")!;
-    const press = upper.exercises[0]!;
+    const push = first.state.templates.find((t) => t.name === "Push Full")!;
+    const press = push.exercises[0]!;
     expect(first.state.exercises.find((e) => e.id === press.exerciseId)?.name).toBe("Incline Smith Press");
     expect(press.repsTarget).toBe("8-10");
-    expect(press.lastSetToFailure).toBe(true);
-    expect(press.notes).toMatch(/Last set to failure/);
-    const pulldown = upper.exercises[1]!;
-    expect(first.state.exercises.find((e) => e.id === pulldown.exerciseId)?.name).toBe("Lat Pulldown (Cable)");
+    expect(press.weightKg).toBe(55);
+    expect(press.sets).toBe(3);
+    expect(press.lastSetToFailure).toBe(false);
+    const pull = first.state.templates.find((t) => t.name === "Pull Full")!;
+    expect(first.state.exercises.find((e) => e.id === pull.exercises[0]!.exerciseId)?.name).toBe("Lat Pulldown (Cable)");
+    const pushShort = first.state.templates.find((t) => t.name === "Push Short")!;
+    expect(pushShort.description).toMatch(/2 hard working sets/);
+    expect(pushShort.exercises.map((exercise) => exercise.notes)).toEqual([
+      "Set 1: 1–2 RIR, Set 2: Failure (DB swap 22 kg each)",
+      "Both sets to failure",
+      "Both sets to failure",
+      "Both sets to failure",
+    ]);
 
-    const started = buildWorkoutFromTemplate(upper, first.state.workouts, NOW, "live");
+    const started = buildWorkoutFromTemplate(push, first.state.workouts, NOW, "live", first.state.exercises);
     expect(started.startedAt).toBe(NOW);
     expect(started.finishedAt).toBeNull();
     const sets = started.exercises[0]!.sets;
-    expect(sets).toHaveLength(4);
-    expect(sets.filter((set) => set.setType === "failure").map((set) => sets.indexOf(set))).toEqual([3]);
-    expect(sets.filter((set) => set.setType === "normal")).toHaveLength(3);
+    expect(sets).toHaveLength(3);
     expect(sets.every((set) => set.repsTarget === "8-10")).toBe(true);
 
     const again = migrateAppState(first.state, NOW + 1000);
     expect(again.changed).toBe(false);
-    expect(again.state.templates.filter((t) => t.name === "Upper Full")).toHaveLength(1);
+    expect(again.state.templates.filter((t) => t.name === "Push Full")).toHaveLength(1);
   });
 
   it("adds Coach's swap exercises for existing users and upgrades the custom Iso-Lateral Incline Press", () => {
@@ -92,31 +100,37 @@ describe("coach template migration", () => {
     expect(again.changed).toBe(false);
   });
 
-  it("moves the Incline Smith Press default from 50 to 40 kg only where it is still 50", () => {
+  it("moves the Incline Smith Press default from 50 to 40 kg only where it is still 50, then retires Upper/Lower", () => {
     const seed = buildSeed();
-    const templates = seed.templates.map((t) => ({
-      ...t,
-      exercises: t.exercises.map((row) => ({ ...row })),
-    }));
     const smithId = seed.exercises.find((e) => e.name === "Incline Smith Press")!.id;
-    const full = templates.find((t) => t.id === "tpl-upper-full")!;
-    const short = templates.find((t) => t.id === "tpl-upper-short")!;
-    full.exercises.find((r) => r.exerciseId === smithId)!.weightKg = 50;
-    short.exercises.find((r) => r.exerciseId === smithId)!.weightKg = 47.5; // his own edit stays
+    const row = { id: "smith", exerciseId: smithId, sets: 4, reps: 8, repsTarget: "8-10", weightKg: 50, restS: 90, notes: "" };
+    const templates = [
+      { id: "tpl-upper-full", name: "Upper Full", createdAt: 1, updatedAt: 1, position: 0, archived: false, exercises: [{ ...row }] },
+      { id: "tpl-upper-short", name: "Upper Short", createdAt: 1, updatedAt: 1, position: 1, archived: false, exercises: [{ ...row, id: "smith-short", weightKg: 47.5 }] },
+    ];
     const result = migrateAppState(
       { exercises: seed.exercises, templates, workouts: [], settings: { ...defaultSettings(), dataVersion: 4 }, outbox: [] as OutboxItem[], bodyWeights: [] },
       NOW,
     );
-    const after = (id: string) => result.state.templates.find((t) => t.id === id)!.exercises.find((r) => r.exerciseId === smithId)!.weightKg;
-    expect(after("tpl-upper-full")).toBe(40);
-    expect(after("tpl-upper-short")).toBe(47.5);
+    const after = (id: string) => result.state.templates.find((t) => t.id === id)!;
+    expect(after("tpl-upper-full").archived).toBe(true);
+    expect(after("tpl-upper-full").exercises[0]!.weightKg).toBe(40);
+    expect(after("tpl-upper-short").exercises[0]!.weightKg).toBe(47.5);
+    expect(result.state.templates.filter((t) => !t.archived).map((t) => t.name)).toEqual([
+      "Push Full",
+      "Pull Full",
+      "Legs Full",
+      "Push Short",
+      "Pull Short",
+      "Legs Short",
+    ]);
     expect(result.state.outbox.some((item) => item.id === "templates")).toBe(true);
     expect(result.state.settings.dataVersion).toBe(DATA_VERSION);
   });
 
   it("keeps reordered templates, rides, and body weight on the v6 bump", () => {
     const seed = buildSeed();
-    const upper = seed.templates.find((template) => template.id === "tpl-upper-full")!;
+    const upper = seed.templates.find((template) => template.id === "tpl-push-full")!;
     const reordered = { ...upper, exercises: [...upper.exercises].reverse() };
     const ride = {
       ...seed.workouts[0]!,
@@ -136,9 +150,10 @@ describe("coach template migration", () => {
     const result = migrateAppState(state, NOW);
     expect(result.changed).toBe(true);
     expect(result.state.settings.dataVersion).toBe(DATA_VERSION);
-    expect(result.state.templates.find((template) => template.id === "tpl-upper-full")!.exercises.map((exercise) => exercise.id)).toEqual(
+    expect(result.state.templates.find((template) => template.id === "tpl-push-full")!.exercises.map((exercise) => exercise.id)).toEqual(
       reordered.exercises.map((exercise) => exercise.id),
     );
+    expect(result.state.templates.find((template) => template.id === "tpl-push-short")?.description).toMatch(/hard stop 21:30/);
     expect(result.state.workouts.map((workout) => workout.id)).toEqual(state.workouts.map((workout) => workout.id));
     expect(result.state.workouts.find((workout) => workout.id === "ride-1")?.ride).toEqual(ride.ride);
     expect(result.state.bodyWeights).toEqual(bodyWeights);

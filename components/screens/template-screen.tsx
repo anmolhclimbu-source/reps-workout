@@ -82,7 +82,13 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
               setError("Add at least one exercise.");
               return;
             }
-            const saved = { ...draft, name: draft.name.trim(), updatedAt: Date.now() };
+            const description = draft.description?.trim() ?? "";
+            const saved = {
+              ...draft,
+              name: draft.name.trim(),
+              updatedAt: Date.now(),
+              ...(description ? { description } : { description: undefined }),
+            };
             void saveTemplate(saved)
               .then(() => router.push("/"))
               .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not save."));
@@ -99,6 +105,13 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
         placeholder="Push Day"
         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         className="mt-4 h-12 text-lg font-semibold"
+      />
+      <Textarea
+        aria-label="Template description"
+        value={draft.description ?? ""}
+        placeholder="Shown at the top of this workout"
+        className="mt-3 min-h-20"
+        onChange={(event) => setDraft({ ...draft, description: event.target.value })}
       />
       {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
       <ReorderList

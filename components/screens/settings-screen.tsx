@@ -265,7 +265,7 @@ export function SettingsScreen() {
         <h2 className="text-lg font-semibold">This phone</h2>
         <RestoreCoachButton className="flex h-11 w-full items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold" />
         <p className="text-sm leading-5 text-faint">
-          Puts Upper Full, Lower Full, Upper Short, and Lower Short back to Coach&apos;s plan. Templates you created, workouts, rides, and body weight stay.
+          Puts the six Push, Pull, and Legs plans back to Coach&apos;s sets, notes, and order. Templates you created, workouts, rides, and body weight stay.
         </p>
         <Button variant="outline" className="h-11" onClick={() => setConfirm("workouts")}>
           Delete workout history

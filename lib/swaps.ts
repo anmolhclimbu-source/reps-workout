@@ -139,7 +139,7 @@ export const SWAP_SOURCES: readonly SwapSource[] = [
     options: LATERAL_RAISE_OPTIONS,
   },
   {
-    names: ["Face Pull (Cable)", "Face Pull"],
+    names: ["Face Pull (Cable)", "Face Pull", "Cable Face Pull"],
     sourceBaselineKg: 13.75,
     options: [
       opt("Reverse pec deck", "Machine", { ratio: 1 }),
@@ -165,6 +165,7 @@ export const SWAP_SOURCES: readonly SwapSource[] = [
       "Triceps Pushdown",
       "Triceps Extension",
       "Tricep Pushdown",
+      "Cable Triceps Extension",
     ],
     sourceBaselineKg: 28.75,
     options: [
@@ -187,7 +188,7 @@ export const SWAP_SOURCES: readonly SwapSource[] = [
     ],
   },
   {
-    names: ["Hip Thrust (Barbell)", "Hip Thrust"],
+    names: ["Hip Thrust (Barbell)", "Hip Thrust", "Barbell Hip Thrust"],
     sourceBaselineKg: 60,
     options: [
       opt("Hip thrust machine", "Machine", { ratio: 0.8 }),

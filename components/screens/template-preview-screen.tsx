@@ -93,6 +93,9 @@ export function TemplatePreviewScreen() {
       <p className="mt-2 text-sm text-faint">
         {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. The kilograms on each card are this template&apos;s defaults. A workout still starts from the last time you logged that lift, or from Coach&apos;s baseline if you have not logged it.
       </p>
+      {template.description?.trim() ? (
+        <p className="mt-3 rounded-2xl border border-border bg-card px-3.5 py-3 text-sm leading-6 text-foreground">{template.description.trim()}</p>
+      ) : null}
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
       <div className="mt-5">
         <SessionTimeFields

@@ -80,7 +80,7 @@ describe("progressive overload", () => {
 
   it("accepting on Start changes the session prefill, never the template", () => {
     const seed = buildSeed();
-    const template: Template = structuredClone(seed.templates.find((t) => t.name === "Upper Short")!);
+    const template: Template = structuredClone(seed.templates.find((t) => t.name === "Push Short")!);
     const before = JSON.stringify(template);
     const first = template.exercises[0]!;
     const workout = buildWorkoutFromTemplate(template, [], 100, "w", seed.exercises, {

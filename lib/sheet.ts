@@ -12,6 +12,8 @@ import {
   setTypeOf,
   slugId,
 } from "./logic";
+import { canonicalExerciseName } from "./coach";
+import { equivalentNames, normaliseName } from "./history";
 import type { BodyPart, Category, Exercise, ExerciseRow, Template, TemplateRow, Workout, WorkoutRow } from "./types";
 
 function num(value: unknown, fallback: number): number {
@@ -158,14 +160,18 @@ export function applyRemoteTemplates(
   const byName = new Map(exerciseList.map((e) => [e.name.trim().toLowerCase(), e]));
 
   function resolve(name: string): string {
-    const key = name.trim().toLowerCase();
-    const found = byName.get(key);
+    const canonical = canonicalExerciseName(name);
+    const keys = new Set<string>([normaliseName(name), normaliseName(canonical), ...equivalentNames(name), ...equivalentNames(canonical)]);
+    const aliased = exerciseList.find((exercise) => keys.has(normaliseName(exercise.name)));
+    if (aliased) return aliased.id;
+    const key = canonical.trim().toLowerCase();
+    const found = byName.get(key) ?? byName.get(name.trim().toLowerCase());
     if (found) return found.id;
     let id = slugId("ex", name);
     if (exerciseList.some((e) => e.id === id)) id = `${id}-${newId().slice(0, 8)}`;
     const created: Exercise = {
       id,
-      name: name.trim(),
+      name: canonical.trim(),
       bodyPart: "Full Body",
       category: categoryFromName(name),
       custom: true,
@@ -189,6 +195,7 @@ export function applyRemoteTemplates(
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       position: index,
+      ...(existing?.description ? { description: existing.description } : {}),
       exercises: group.map((row) => ({
         id: newId(),
         exerciseId: resolve(String(row.exercise)),

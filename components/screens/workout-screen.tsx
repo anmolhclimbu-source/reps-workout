@@ -53,7 +53,7 @@ export function WorkoutScreen() {
   const params = useSearchParams();
   const id = params.get("id");
   const router = useRouter();
-  const { workouts, exercises, settings, patchWorkout, finishWorkout, discardWorkout } = useStore();
+  const { workouts, exercises, templates, settings, patchWorkout, finishWorkout, discardWorkout } = useStore();
   const workout = workouts.find((w) => w.id === id) ?? null;
   const [now, setNow] = useState(() => Date.now());
   const [picker, setPicker] = useState(false);
@@ -157,6 +157,7 @@ export function WorkoutScreen() {
   }
 
   const time = timeStatus({ now, startedAt: workout.startedAt, budgetMin: workout.budgetMin, shiftEndAt: workout.shiftEndAt });
+  const planDescription = templates.find((template) => template.id === workout.templateId)?.description?.trim() ?? "";
   const remaining = remainingLabel(time);
   const volume = workoutVolume(workout);
   const doneSets = completedSetCount(workout);
@@ -214,6 +215,10 @@ export function WorkoutScreen() {
           </div>
         ) : null}
       </header>
+
+      {planDescription ? (
+        <p className="mb-4 rounded-2xl border border-border bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
+      ) : null}
 
       {workout.exercises.length === 0 ? (
         <p className="mt-8 text-center text-sm leading-6 text-faint">

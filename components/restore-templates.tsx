@@ -15,7 +15,7 @@ export function RestoreCoachButton({ className }: { className?: string }) {
       <ConfirmDialog
         open={open}
         title="Restore Coach's templates?"
-        body="Upper Full, Lower Full, Upper Short, and Lower Short go back to Coach's exercises, order, sets, reps, and weights. Templates you created stay. Workouts, rides, and body weight stay."
+        body="Push Full, Pull Full, Legs Full, Push Short, Pull Short, and Legs Short go back to Coach's exercises, order, sets, reps, weights, and notes. Upper/Lower plans leave the start list. Templates you created stay. Workouts, rides, and body weight stay."
         confirmLabel="Restore"
         onClose={() => setOpen(false)}
         onConfirm={() => void restoreCoachTemplates()}

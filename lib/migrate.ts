@@ -9,6 +9,7 @@ import {
 } from "./coach";
 import { withSeededBodyWeights, DEFAULT_TARGET_DATE, DEFAULT_TARGET_WEIGHT_KG } from "./body-weight";
 import { durationMinutes, setTypeOf } from "./logic";
+import { installPplTemplates } from "./templates";
 import type { BodyWeightEntry, Exercise, OutboxItem, Settings, Template, Workout } from "./types";
 
 export interface MigratableState {
@@ -47,6 +48,8 @@ function tagSetTypes(workouts: Workout[]): Workout[] {
  * Version 5 moves the Incline Smith Press default from 50 to a 40 kg feeler.
  * Version 6 records that exercise order is the array on each workout and template.
  * It does not rewrite workouts, rides, body weight, or template edits.
+ * Version 7 retires Upper/Lower and adds the six Push/Pull/Legs plans.
+ * Logged workouts, rides, body weight, and custom templates stay.
  */
 export function migrateAppState<T extends MigratableState>(state: T, now: number): MigrationResult<T> {
   let current = state;
@@ -109,6 +112,21 @@ export function migrateAppState<T extends MigratableState>(state: T, now: number
         exercises: template.exercises.slice(),
       })),
       bodyWeights: current.bodyWeights?.map((entry) => ({ ...entry })),
+      settings: { ...current.settings, dataVersion: 6 },
+    };
+    changed = true;
+  }
+  if ((current.settings.dataVersion ?? 0) < 7) {
+    const installed = installPplTemplates(current.exercises, current.templates, now);
+    const outbox =
+      installed.changed && !current.outbox.some((item) => item.id === "templates")
+        ? [...current.outbox, { id: "templates", kind: "templates" as const, createdAt: now }]
+        : current.outbox;
+    current = {
+      ...current,
+      exercises: installed.exercises,
+      templates: installed.templates,
+      outbox,
       settings: { ...current.settings, dataVersion: DATA_VERSION },
     };
     changed = true;

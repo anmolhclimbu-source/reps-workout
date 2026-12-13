@@ -128,8 +128,20 @@ describe("previous-set mapping", () => {
     expect(session?.sets[0]).toEqual({ kg: 25, reps: 8 });
   });
 
-  it("has a 40 kg Incline Smith Press baseline including the bar", () => {
-    expect(coachBaseline("Incline Smith Press")?.kg).toBe(40);
-    expect(coachBaseline("smith incline press")?.kg).toBe(40);
+  it("has a 55 kg Incline Smith Press baseline including the bar", () => {
+    expect(coachBaseline("Incline Smith Press")?.kg).toBe(55);
+    expect(coachBaseline("smith incline press")?.kg).toBe(55);
+  });
+
+  it("reads a hanging-leg-raise log as the previous for Captain's Chair", () => {
+    const hanging = ex("Hanging Leg Raise", "ex-hanging");
+    const captain = ex("Captain's Chair Leg Raise", "ex-captain");
+    const history = [workout("legs", 1, [{ exerciseId: hanging.id, sets: [[0, 12]] }])];
+    const session = previousFor(captain.id, 10, history, [hanging, captain]);
+    expect(session?.origin).toBe("log");
+    expect(session?.sets).toEqual([{ kg: 0, reps: 12 }]);
+    expect(namesAreEquivalent("Pec Deck", "Pec Deck (Machine)")).toBe(true);
+    expect(namesAreEquivalent("Calf Raise (Leg Press)", "Calf Press (Leg Press)")).toBe(true);
+    expect(namesAreEquivalent("Single-Arm DB Row", "Single Arm Row (Dumbbell)")).toBe(true);
   });
 });

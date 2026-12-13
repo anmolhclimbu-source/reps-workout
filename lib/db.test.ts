@@ -22,7 +22,16 @@ describe("indexedDB", () => {
     const state = await loadState();
     expect(state.exercises.length).toBeGreaterThan(80);
     const active = state.templates.filter((t) => !t.archived).sort((a, b) => a.position - b.position);
-    expect(active.map((t) => t.name)).toEqual(["Upper Full", "Lower Full", "Upper Short", "Lower Short"]);
+    expect(active.map((t) => t.name)).toEqual([
+      "Push Full",
+      "Pull Full",
+      "Legs Full",
+      "Push Short",
+      "Pull Short",
+      "Legs Short",
+    ]);
+    expect(state.templates.find((t) => t.name === "Push Short")?.description).toMatch(/2 hard working sets/);
+    expect(state.templates.find((t) => t.name === "Legs Short")?.exercises.at(-1)?.notes).toMatch(/Supersetted/);
     expect(state.templates.filter((t) => t.archived).map((t) => t.name).sort()).toEqual([
       "Legs And Abs",
       "Pull Day",
@@ -161,10 +170,10 @@ describe("indexedDB", () => {
       ride: { direction: "in", distanceKm: 8.4, movingS: 1935, kcal: 172, bodyKg: 79.9 },
     };
     await putWorkout(ride);
-    const upper = state.templates.find((template) => template.id === "tpl-upper-full")!;
+    const push = state.templates.find((template) => template.id === "tpl-push-short")!;
     await replaceTemplates(
       state.templates.map((template) =>
-        template.id === upper.id ? { ...template, exercises: [...template.exercises].reverse() } : template,
+        template.id === push.id ? { ...template, description: "edited", exercises: [...template.exercises].reverse() } : template,
       ),
     );
     const loaded = await loadState();
@@ -177,9 +186,10 @@ describe("indexedDB", () => {
     expect(after.workouts.filter((workout) => workout.id !== "ride-keep").map((workout) => workout.id).sort()).toEqual(
       state.workouts.map((workout) => workout.id).sort(),
     );
-    expect(after.templates.find((template) => template.id === "tpl-upper-full")!.exercises.map((exercise) => exercise.exerciseId)).toEqual(
-      upper.exercises.map((exercise) => exercise.exerciseId),
-    );
+    const back = after.templates.find((template) => template.id === "tpl-push-short")!;
+    expect(back.exercises.map((exercise) => exercise.exerciseId)).toEqual(push.exercises.map((exercise) => exercise.exerciseId));
+    expect(back.description).toBe(push.description);
+    expect(back.exercises[0]!.notes).toMatch(/1–2 RIR/);
     expect(after.templates.some((template) => template.id === "tpl-arms")).toBe(false);
   });
 
@@ -200,7 +210,7 @@ describe("indexedDB", () => {
         }
       },
     });
-    const upper = seed.templates.find((template) => template.id === "tpl-upper-full")!;
+    const upper = seed.templates.find((template) => template.id === "tpl-push-full")!;
     const reordered = { ...upper, exercises: reorderList(upper.exercises, 0, upper.exercises.length - 1) };
     const ride: Workout = {
       ...seed.workouts[0]!,
@@ -225,7 +235,7 @@ describe("indexedDB", () => {
     expect(state.settings.dataVersion).toBe(DATA_VERSION);
     expect(state.workouts.find((workout) => workout.id === "ride-legacy")?.ride).toEqual(ride.ride);
     expect(state.bodyWeights).toEqual([{ id: "bw-1", kg: 79.5, recordedAt: 10, inClothes: true }]);
-    expect(state.templates.find((template) => template.id === "tpl-upper-full")!.exercises.map((exercise) => exercise.id)).toEqual(
+    expect(state.templates.find((template) => template.id === "tpl-push-full")!.exercises.map((exercise) => exercise.id)).toEqual(
       reordered.exercises.map((exercise) => exercise.id),
     );
     expect(state.workouts.filter((workout) => workout.id !== "ride-legacy").map((workout) => workout.id).sort()).toEqual(

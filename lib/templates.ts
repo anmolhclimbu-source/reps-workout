@@ -1,11 +1,29 @@
-import { buildCoachTemplates, canonicalExerciseName, ensureCoachExercises } from "./coach";
+import {
+  RETIRED_TEMPLATE_IDS,
+  RETIRED_TEMPLATE_NAMES,
+  buildCoachTemplates,
+  canonicalExerciseName,
+  ensureCoachExercises,
+} from "./coach";
 import { slugId } from "./logic";
 import type { Exercise, Template, TemplateExercise } from "./types";
 
-/** Stable ids for the four plans Coach ships. Custom templates never use these. */
-export const COACH_TEMPLATE_IDS = ["tpl-upper-full", "tpl-lower-full", "tpl-upper-short", "tpl-lower-short"] as const;
+/** Stable ids for the six Push / Pull / Legs plans Coach ships. Custom templates never use these. */
+export const COACH_TEMPLATE_IDS = [
+  "tpl-push-full",
+  "tpl-pull-full",
+  "tpl-legs-full",
+  "tpl-push-short",
+  "tpl-pull-short",
+  "tpl-legs-short",
+] as const;
 
-const COACH_TEMPLATE_NAMES = new Set(["upper full", "lower full", "upper short", "lower short"]);
+const COACH_TEMPLATE_NAMES = new Set(["push full", "pull full", "legs full", "push short", "pull short", "legs short"]);
+
+export function isRetiredUpperLower(template: Pick<Template, "id" | "name">): boolean {
+  if ((RETIRED_TEMPLATE_IDS as readonly string[]).includes(template.id)) return true;
+  return (RETIRED_TEMPLATE_NAMES as readonly string[]).some((name) => name.toLowerCase() === template.name.trim().toLowerCase());
+}
 
 export function isCoachTemplate(template: Pick<Template, "id" | "name">): boolean {
   if ((COACH_TEMPLATE_IDS as readonly string[]).includes(template.id)) return true;
@@ -29,6 +47,7 @@ function samePlan(current: Template, fresh: Template): boolean {
   return (
     current.name === fresh.name &&
     current.archived !== true &&
+    (current.description ?? "") === (fresh.description ?? "") &&
     JSON.stringify(planShape(current.exercises)) === JSON.stringify(planShape(fresh.exercises))
   );
 }
@@ -53,12 +72,57 @@ export interface RestoredTemplates {
   changed: boolean;
 }
 
+function freshCoachTemplates(exercises: Exercise[], now: number): { exercises: Exercise[]; templates: Template[] } {
+  let library = ensureCoachExercises(exercises);
+  const templates = buildCoachTemplates((name) => {
+    const resolved = resolveId(library, name);
+    library = resolved.exercises;
+    return resolved.id;
+  }, now);
+  return { exercises: library, templates };
+}
+
 /**
- * Put Upper Full, Lower Full, Upper Short, and Lower Short back to Coach's sets,
- * reps, weights, and exercise order. Templates you created stay, in their current
- * order. Missing coach plans are added at the end. Nothing here touches workouts.
+ * On upgrade: hide the four Upper/Lower plans and add any missing Push/Pull/Legs
+ * plans. Existing PPL edits and custom templates stay. Workouts are not touched.
+ */
+export function installPplTemplates(exercises: Exercise[], templates: Template[], now: number): RestoredTemplates {
+  const built = freshCoachTemplates(exercises, now);
+  const fresh = built.templates;
+  let changed = built.exercises.length !== exercises.length;
+  const next: Template[] = [];
+  for (const template of templates) {
+    if (isRetiredUpperLower(template) && !template.archived) {
+      changed = true;
+      next.push({ ...template, archived: true, updatedAt: now });
+      continue;
+    }
+    next.push(template);
+  }
+  const haveIds = new Set(next.map((template) => template.id));
+  const haveNames = new Set(next.map((template) => template.name.trim().toLowerCase()));
+  let position = next.reduce((max, template) => Math.max(max, template.position), -1);
+  for (const template of fresh) {
+    if (haveIds.has(template.id) || haveNames.has(template.name.trim().toLowerCase())) continue;
+    changed = true;
+    position += 1;
+    next.push({ ...template, position });
+  }
+  return { exercises: built.exercises, templates: next, changed };
+}
+
+/**
+ * Put Push Full, Pull Full, Legs Full, Push Short, Pull Short, and Legs Short
+ * back to Coach's sets, reps, weights, notes, and order. Upper/Lower plans are
+ * archived if they are still on the start list. Templates you created stay.
+ * Nothing here touches workouts.
  */
 export function restoreCoachTemplates(exercises: Exercise[], templates: Template[], now: number): RestoredTemplates {
+  const retired = templates.map((template) => {
+    if (!isRetiredUpperLower(template) || template.archived) return template;
+    return { ...template, archived: true, updatedAt: now };
+  });
+  const retiredChanged = retired.some((template, index) => template !== templates[index]);
   let library = ensureCoachExercises(exercises);
   const fresh = buildCoachTemplates((name) => {
     const resolved = resolveId(library, name);
@@ -78,9 +142,9 @@ export function restoreCoachTemplates(exercises: Exercise[], templates: Template
     return source;
   };
 
-  let changed = library.length !== exercises.length;
+  let changed = retiredChanged || library.length !== exercises.length;
   const next: Template[] = [];
-  for (const template of templates) {
+  for (const template of retired) {
     if (!isCoachTemplate(template)) {
       next.push(template);
       continue;

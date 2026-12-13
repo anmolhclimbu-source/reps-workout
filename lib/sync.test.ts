@@ -41,13 +41,15 @@ describe("runSync", () => {
       100,
     );
     expect(result.templates.filter((t) => !t.archived).map((t) => t.name)).toEqual([
-      "Upper Full",
-      "Lower Full",
-      "Upper Short",
-      "Lower Short",
+      "Push Full",
+      "Pull Full",
+      "Legs Full",
+      "Push Short",
+      "Pull Short",
+      "Legs Short",
     ]);
     const upload = fake.posts.find((p) => p.action === "pushTemplates") as { rows: TemplateRow[] };
-    expect(upload.rows[0]!.template_name).toBe("Upper Full");
+    expect(upload.rows[0]!.template_name).toBe("Push Full");
     expect(result.message).toMatch(/uploaded/i);
   });
 

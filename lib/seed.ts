@@ -1,4 +1,4 @@
-import { buildCoachTemplates } from "./coach";
+import { buildCoachTemplates, ensureCoachExercises } from "./coach";
 import { localTs } from "./format";
 import { slugId } from "./logic";
 import { SWAP_LIBRARY } from "./swap-library";
@@ -189,7 +189,7 @@ export function libraryExercises(): Exercise[] {
 }
 
 export function buildSeed(): { exercises: Exercise[]; templates: Template[]; workouts: Workout[] } {
-  const exercises = libraryExercises();
+  const exercises = ensureCoachExercises(libraryExercises());
 
   const templates: Template[] = [
     {

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { RestoreCoachButton } from "@/components/restore-templates";
 import { ensureNotifyPermission } from "@/lib/audio";
 import { formatDay } from "@/lib/format";
 import { useStore } from "@/lib/store";
@@ -262,6 +263,10 @@ export function SettingsScreen() {
 
       <section className="mt-8 grid gap-3">
         <h2 className="text-lg font-semibold">This phone</h2>
+        <RestoreCoachButton className="flex h-11 w-full items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold" />
+        <p className="text-sm leading-5 text-faint">
+          Puts Upper Full, Lower Full, Upper Short, and Lower Short back to Coach&apos;s plan. Templates you created, workouts, rides, and body weight stay.
+        </p>
         <Button variant="outline" className="h-11" onClick={() => setConfirm("workouts")}>
           Delete workout history
         </Button>

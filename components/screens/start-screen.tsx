@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { formatRelative } from "@/lib/format";
 import { activeWorkout, templateStamp } from "@/lib/logic";
 import { BodyWeightCard } from "@/components/body-weight-card";
+import { RestoreCoachButton } from "@/components/restore-templates";
 import { ExportReminder } from "@/components/export-reminder";
 import { LogRideButton } from "@/components/ride-dialog";
 import { DEFAULT_BUDGET_MIN, budgetForTemplate, shiftEndFrom } from "@/lib/session-time";
@@ -210,6 +211,7 @@ export function StartScreen() {
             ) : null}
           </div>
         ) : null}
+        <RestoreCoachButton className="mt-4 text-sm font-semibold text-faint" />
       </section>
 
       <ConfirmDialog

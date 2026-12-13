@@ -91,7 +91,7 @@ export function TemplatePreviewScreen() {
       </div>
       <h1 className="mt-3 text-[32px] leading-none font-bold tracking-tight">{template.name}</h1>
       <p className="mt-2 text-sm text-faint">
-        {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. Weights are from the last time you logged each one, or Coach&apos;s baseline if you have not logged it yet.
+        {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. The kilograms on each card are this template&apos;s defaults. A workout still starts from the last time you logged that lift, or from Coach&apos;s baseline if you have not logged it.
       </p>
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
       <div className="mt-5">
@@ -115,7 +115,7 @@ export function TemplatePreviewScreen() {
               <section key={exercise.id} className="rounded-2xl border border-border bg-card p-4">
                 <h2 className="text-[17px] font-semibold">{name}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {exercise.sets} × {repsLabel(exercise)}
+                  {exercise.sets} × {repsLabel(exercise)} · {formatKg(exercise.weightKg)} kg
                   {exercise.restS ? ` · ${exercise.restS}s rest` : ""}
                 </p>
                 {suggestions[exercise.id] ? (

@@ -113,4 +113,36 @@ describe("coach template migration", () => {
     expect(result.state.outbox.some((item) => item.id === "templates")).toBe(true);
     expect(result.state.settings.dataVersion).toBe(DATA_VERSION);
   });
+
+  it("keeps reordered templates, rides, and body weight on the v6 bump", () => {
+    const seed = buildSeed();
+    const upper = seed.templates.find((template) => template.id === "tpl-upper-full")!;
+    const reordered = { ...upper, exercises: [...upper.exercises].reverse() };
+    const ride = {
+      ...seed.workouts[0]!,
+      id: "ride-1",
+      exercises: [],
+      ride: { direction: "out" as const, distanceKm: 9.2, movingS: 2100, kcal: 190, bodyKg: 79.4 },
+    };
+    const bodyWeights = [{ id: "bw", kg: 79.1, recordedAt: 3, inClothes: false }];
+    const state = {
+      exercises: seed.exercises,
+      templates: seed.templates.map((template) => (template.id === upper.id ? reordered : template)),
+      workouts: [...seed.workouts, ride],
+      settings: { ...defaultSettings(), dataVersion: 5 },
+      outbox: [] as OutboxItem[],
+      bodyWeights,
+    };
+    const result = migrateAppState(state, NOW);
+    expect(result.changed).toBe(true);
+    expect(result.state.settings.dataVersion).toBe(DATA_VERSION);
+    expect(result.state.templates.find((template) => template.id === "tpl-upper-full")!.exercises.map((exercise) => exercise.id)).toEqual(
+      reordered.exercises.map((exercise) => exercise.id),
+    );
+    expect(result.state.workouts.map((workout) => workout.id)).toEqual(state.workouts.map((workout) => workout.id));
+    expect(result.state.workouts.find((workout) => workout.id === "ride-1")?.ride).toEqual(ride.ride);
+    expect(result.state.bodyWeights).toEqual(bodyWeights);
+    const again = migrateAppState(result.state, NOW + 1);
+    expect(again.changed).toBe(false);
+  });
 });

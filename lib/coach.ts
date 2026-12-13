@@ -20,7 +20,7 @@ export const COACH_NEW_EXERCISES: { name: string; bodyPart: BodyPart; category: 
 
 export const ARCHIVED_TEMPLATE_NAMES = ["Push Day", "Pull Day", "Legs And Abs"] as const;
 
-export const DATA_VERSION = 5;
+export const DATA_VERSION = 6;
 
 type CoachRow = {
   template: string;

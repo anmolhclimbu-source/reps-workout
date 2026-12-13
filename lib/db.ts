@@ -20,7 +20,7 @@ interface RepsSchema extends DBSchema {
 }
 
 const DB_NAME = "reps";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<RepsSchema>> | null = null;
 let nameOverride: string | null = null;
@@ -44,6 +44,16 @@ function database(): Promise<IDBPDatabase<RepsSchema>> {
         }
         if (oldVersion < 2 && !db.objectStoreNames.contains("bodyWeights")) {
           db.createObjectStore("bodyWeights", { keyPath: "id" });
+        }
+        // v3 does not rebuild any store. Exercise order is the array on each
+        // workout and template, so an upgrade must not rewrite those records.
+        if (oldVersion < 3) {
+          if (!db.objectStoreNames.contains("exercises")) db.createObjectStore("exercises", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("templates")) db.createObjectStore("templates", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("workouts")) db.createObjectStore("workouts", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("outbox")) db.createObjectStore("outbox", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("bodyWeights")) db.createObjectStore("bodyWeights", { keyPath: "id" });
         }
       },
     });

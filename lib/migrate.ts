@@ -45,6 +45,8 @@ function tagSetTypes(workouts: Workout[]): Workout[] {
  * Version 3 adds the exercises Coach's swap list needs.
  * Version 4 seeds the body-weight log (if empty) and the 72 kg target.
  * Version 5 moves the Incline Smith Press default from 50 to a 40 kg feeler.
+ * Version 6 records that exercise order is the array on each workout and template.
+ * It does not rewrite workouts, rides, body weight, or template edits.
  */
 export function migrateAppState<T extends MigratableState>(state: T, now: number): MigrationResult<T> {
   let current = state;
@@ -91,6 +93,22 @@ export function migrateAppState<T extends MigratableState>(state: T, now: number
       ...current,
       templates: smith.templates,
       outbox,
+      settings: { ...current.settings, dataVersion: 5 },
+    };
+    changed = true;
+  }
+  if ((current.settings.dataVersion ?? 0) < 6) {
+    current = {
+      ...current,
+      workouts: current.workouts.map((workout) => ({
+        ...workout,
+        exercises: workout.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.slice() })),
+      })),
+      templates: current.templates.map((template) => ({
+        ...template,
+        exercises: template.exercises.slice(),
+      })),
+      bodyWeights: current.bodyWeights?.map((entry) => ({ ...entry })),
       settings: { ...current.settings, dataVersion: DATA_VERSION },
     };
     changed = true;

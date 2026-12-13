@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, Plus } from "lucide-react";
+import { DragHandle, ReorderList } from "@/components/reorder-list";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import { NumField } from "@/components/num-field";
@@ -163,7 +164,7 @@ export function WorkoutScreen() {
 
   return (
     <div className="min-h-dvh px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
-      <header className="screen-top sticky top-0 z-20 -mx-4 mb-2 bg-background px-4 pb-2">
+      <header className="screen-top sticky top-0 z-40 -mx-4 mb-2 bg-background px-4 pb-2">
         <div className="flex items-center gap-1">
           <Link href="/" aria-label="Back" className="grid size-10 place-items-center text-gym">
             <ChevronLeft className="size-7" />
@@ -220,14 +221,22 @@ export function WorkoutScreen() {
         </p>
       ) : null}
 
-      <div className="grid gap-3">
-        {workout.exercises.map((exercise, exerciseIndex) => {
+      <ReorderList
+        items={workout.exercises}
+        gap={12}
+        onReorder={(next) => {
+          setMenuIndex(null);
+          patch((current) => ({ ...current, exercises: next }));
+        }}
+        renderItem={(exercise, exerciseIndex) => {
           const meta = exercises.find((item) => item.id === exercise.exerciseId);
           const previous = previousFor(exercise.exerciseId, workout.startedAt, workouts, exercises);
+          const exerciseLabel = meta?.name ?? "exercise";
           return (
-            <section key={exercise.id} className="rounded-2xl border border-border bg-card p-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+            <section className="rounded-2xl border border-border bg-card p-3.5">
+              <div className="flex items-start gap-1">
+                <DragHandle index={exerciseIndex} label={exerciseLabel} />
+                <div className="min-w-0 flex-1">
                   <Link href={`/exercise?id=${exercise.exerciseId}`} className="text-[17px] font-semibold">
                     {meta?.name ?? "Exercise"}
                   </Link>
@@ -243,6 +252,26 @@ export function WorkoutScreen() {
                     ) : null}
                   </p>
                   {exercise.notes ? <p className="mt-1 text-sm text-muted-foreground">{exercise.notes}</p> : null}
+                  <div className="mt-1 flex gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Move ${exerciseLabel} up`}
+                      disabled={exerciseIndex === 0}
+                      className="h-8 px-1 text-xs font-semibold text-faint disabled:opacity-30"
+                      onClick={() => patch((current) => ({ ...current, exercises: moveItem(current.exercises, exerciseIndex, -1) }))}
+                    >
+                      Move up
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Move ${exerciseLabel} down`}
+                      disabled={exerciseIndex >= workout.exercises.length - 1}
+                      className="h-8 px-1 text-xs font-semibold text-faint disabled:opacity-30"
+                      onClick={() => patch((current) => ({ ...current, exercises: moveItem(current.exercises, exerciseIndex, 1) }))}
+                    >
+                      Move down
+                    </button>
+                  </div>
                   {exercise.overload !== "ignored" && !exercise.sets.some((set) => set.completed) ? (
                     (() => {
                       const suggestion = overloadFor({
@@ -268,8 +297,8 @@ export function WorkoutScreen() {
                 </div>
                 <button
                   type="button"
-                  aria-label={`Options for ${meta?.name ?? "exercise"}`}
-                  className="grid size-9 place-items-center text-gym"
+                  aria-label={`Options for ${exerciseLabel}`}
+                  className="grid size-9 shrink-0 place-items-center text-gym"
                   onClick={() => setMenuIndex(exerciseIndex)}
                 >
                   ···
@@ -418,8 +447,8 @@ export function WorkoutScreen() {
               </div>
             </section>
           );
-        })}
-      </div>
+        }}
+      />
 
       <Button variant="secondary" className="mt-4 h-12 w-full text-base font-semibold" onClick={() => setPicker(true)}>
         Add Exercise

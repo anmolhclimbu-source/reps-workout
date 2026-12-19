@@ -53,7 +53,7 @@ export function ExerciseDetailScreen() {
         {exercise.custom ? " · Custom" : ""}
       </p>
       {trend.length > 0 ? (
-        <section className="mt-4 rounded-2xl bg-card p-3">
+        <section className="mt-4 rounded-[20px] bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{mode === "e1rm" ? "Estimated 1RM" : mode === "kg" ? "Best set weight" : "Best set reps"}</h2>
             {loaded ? (

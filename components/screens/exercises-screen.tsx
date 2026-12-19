@@ -14,7 +14,7 @@ export function ExercisesScreen() {
         </button>
         <span className="text-sm text-faint">kg</span>
       </div>
-      <h1 className="text-[34px] leading-none font-bold tracking-tight">Exercises</h1>
+      <h1 className="page-title">Exercises</h1>
       <div className="mt-4">
         <ExerciseBrowser />
       </div>

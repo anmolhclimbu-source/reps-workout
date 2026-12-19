@@ -8,7 +8,7 @@ export function Overflow({ label, children }: { label: string; children: React.R
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={label}
-        className="grid size-9 place-items-center rounded-full text-gym"
+        className="grid size-8 place-items-center rounded-full text-[#a6acb8]"
       >
         <MoreHorizontal className="size-5" />
       </DropdownMenuTrigger>

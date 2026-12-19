@@ -43,8 +43,8 @@ export function HistoryScreen() {
           {calendar ? "List" : "Calendar"}
         </button>
       </div>
-      <h1 className="text-[34px] leading-none font-bold tracking-tight">History</h1>
-      <LogRideButton className="mt-4 h-11 text-[15px]" />
+      <h1 className="page-title">History</h1>
+      <LogRideButton subtle className="mt-3" />
 
       {calendar ? (
         <MonthGrid
@@ -78,7 +78,7 @@ export function HistoryScreen() {
                 if (workout.ride) {
                   const ride = workout.ride;
                   return (
-                    <article key={workout.id} className="relative rounded-2xl bg-card p-4">
+                    <article key={workout.id} className="relative rounded-[20px] bg-card p-4">
                       <Link href={`/history/detail?id=${workout.id}`} className="absolute inset-0 rounded-2xl" aria-label={workout.name} />
                       <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
                         <h3 className="inline-flex items-center gap-2 text-[17px] font-semibold">
@@ -124,7 +124,7 @@ export function HistoryScreen() {
                 }
                 const prs = prExerciseIds(workout, workouts);
                 return (
-                  <article key={workout.id} className="relative rounded-2xl bg-card p-4">
+                  <article key={workout.id} className="relative rounded-[20px] bg-card p-4">
                     <Link href={`/history/detail?id=${workout.id}`} className="absolute inset-0 rounded-2xl" aria-label={workout.name} />
                     <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
                       <h3 className="text-[17px] font-semibold">{workout.name}</h3>
@@ -239,7 +239,7 @@ function MonthGrid({
       .map((ts) => new Date(ts).getDate()),
   );
   return (
-    <div className="mt-4 rounded-2xl bg-card p-3">
+    <div className="mt-4 rounded-[20px] bg-card p-3">
       <div className="flex items-center justify-between">
         <button type="button" aria-label="Previous month" onClick={() => onShift(-1)} className="grid size-9 place-items-center">
           <ChevronLeft />

@@ -195,7 +195,7 @@ export function WorkoutScreen() {
               aria-label="Workout name"
               value={workout.name}
               onChange={(event) => patch((current) => ({ ...current, name: event.target.value }))}
-              className="w-full bg-transparent text-xl font-bold outline-none"
+              className="w-full bg-transparent text-[17px] font-semibold outline-none"
             />
             <button
               type="button"
@@ -237,7 +237,7 @@ export function WorkoutScreen() {
       </header>
 
       {planDescription ? (
-        <p className="mb-4 rounded-2xl bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
+        <p className="mb-4 rounded-[20px] bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
       ) : null}
 
       {workout.exercises.length === 0 ? (
@@ -258,7 +258,7 @@ export function WorkoutScreen() {
           const previous = previousFor(exercise.exerciseId, workout.startedAt, workouts, exercises);
           const exerciseLabel = meta?.name ?? "exercise";
           return (
-            <section className="rounded-2xl bg-card p-3.5">
+            <section className="rounded-[20px] bg-card p-3.5">
               <div className="flex items-start gap-1">
                 <DragHandle index={exerciseIndex} label={exerciseLabel} />
                 <div className="min-w-0 flex-1">
@@ -410,7 +410,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-full border-2",
-                        set.completed ? "border-gym bg-gym text-white" : "border-[#5c6b7e]",
+                        set.completed ? "border-gym-tick bg-gym-tick text-white" : "border-[#5c6b7e]",
                       )}
                     >
                       {set.completed ? <Check className="size-5" strokeWidth={3} /> : null}

@@ -82,7 +82,7 @@ export function ProgressPanel() {
 
   return (
     <div className="mt-5 min-w-0" data-testid="progress-panel">
-      <section className="rounded-2xl bg-card p-4" aria-label="Streak" data-testid="streak-card">
+      <section className="rounded-[20px] bg-card p-4" aria-label="Streak" data-testid="streak-card">
         <div className="flex items-end justify-between gap-3">
           <div>
             <div className="text-xs font-semibold tracking-wide text-faint">STREAK</div>
@@ -110,14 +110,14 @@ export function ProgressPanel() {
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-faint">
-          <Legend swatch="#2f9bf2" label="Gym" />
+          <Legend swatch="#3a82d6" label="Gym" />
           <Legend swatch="#3ddc97" label="Ride" />
-          <Legend swatch="#2c2c2e" label="Rest" />
+          <Legend swatch="#2e323a" label="Rest" />
         </div>
       </section>
 
       <section className="mt-4 min-w-0" aria-label="Muscles">
-        <h2 className="text-[22px] font-semibold tracking-tight">Muscles</h2>
+        <h2 className="section-title">Muscles</h2>
         <div className="mt-3 grid grid-cols-2 rounded-full bg-deep p-1" role="tablist" aria-label="Body map mode">
           <ModeButton active={mode === "activity"} onClick={() => setMode("activity")}>
             Activity
@@ -158,7 +158,7 @@ export function ProgressPanel() {
           </div>
         )}
 
-        <div className="mt-3 rounded-2xl bg-card px-2 py-3" data-testid="body-map">
+        <div className="mt-3 rounded-[20px] bg-card px-2 py-3" data-testid="body-map">
           <div className="mx-auto grid w-full max-w-[240px] grid-cols-2 rounded-full bg-deep p-1" role="tablist" aria-label="Body side">
             <ModeButton active={side === "front"} onClick={() => setSide("front")}>
               Front
@@ -321,10 +321,10 @@ export function ProgressPanel() {
 
 function dayColor(kind: DayKind | null, future: boolean): string {
   if (future) return "transparent";
-  if (kind === "both") return "linear-gradient(135deg, #2f9bf2 50%, #3ddc97 50%)";
-  if (kind === "gym") return "#2f9bf2";
+  if (kind === "both") return "linear-gradient(135deg, #3a82d6 50%, #3ddc97 50%)";
+  if (kind === "gym") return "#3a82d6";
   if (kind === "ride") return "#3ddc97";
-  return "#2c2c2e";
+  return "#2e323a";
 }
 
 function Legend({ swatch, label }: { swatch: string; label: string }) {

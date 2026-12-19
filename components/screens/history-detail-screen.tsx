@@ -68,7 +68,7 @@ export function HistoryDetailScreen() {
         {formatDay(workout.startedAt)} · {formatTime(workout.startedAt)}–{formatTime(workout.finishedAt)}
         {typeof workout.durationMin === "number" ? ` · ${workout.durationMin} min` : ""}
       </p>
-      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-card p-3 text-center">
+      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] bg-card p-3 text-center">
         <div>
           <dt className="text-xs text-faint">Duration</dt>
           <dd className="font-semibold tabular">{formatDurationMs(workout.finishedAt - workout.startedAt)}</dd>
@@ -102,7 +102,7 @@ export function HistoryDetailScreen() {
           const top = bestSet(exercise.sets);
           const isPr = prs.has(exercise.exerciseId);
           return (
-            <section key={exercise.id} className="rounded-2xl bg-card p-4">
+            <section key={exercise.id} className="rounded-[20px] bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <Link href={`/exercise?id=${exercise.exerciseId}`} className="text-[17px] font-semibold">
                   {name}
@@ -150,7 +150,7 @@ function RideDetail({ workout }: { workout: Workout }) {
         <Bike className="size-7 text-gym" /> {workout.name}
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">{formatDay(workout.startedAt)}</p>
-      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-card p-3 text-center">
+      <dl className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] bg-card p-3 text-center">
         <div>
           <dt className="text-xs text-faint">Distance</dt>
           <dd className="font-semibold">{formatKm(ride.distanceKm)} km</dd>

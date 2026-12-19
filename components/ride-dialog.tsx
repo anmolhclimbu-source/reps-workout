@@ -27,13 +27,31 @@ import type { RideDirection, Workout } from "@/lib/types";
 import { cn } from "cn";
 
 /** "Log ride" button that opens the ride form. */
-export function LogRideButton({ className, label = "Log ride" }: { className?: string; label?: string }) {
+export function LogRideButton({
+  className,
+  label = "Log ride",
+  subtle = false,
+}: {
+  className?: string;
+  label?: string;
+  subtle?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" className={cn("h-[52px] w-full rounded-xl text-[17px] font-bold", className)} onClick={() => setOpen(true)}>
-        <Bike className="mr-1 size-5" /> {label}
-      </Button>
+      {subtle ? (
+        <button
+          type="button"
+          className={cn("mx-auto mt-2 flex h-10 items-center justify-center gap-1.5 text-[13.5px] font-semibold text-[#a6acb8]", className)}
+          onClick={() => setOpen(true)}
+        >
+          <Bike className="size-4" /> {label}
+        </button>
+      ) : (
+        <Button variant="outline" className={cn("h-[46px] w-full rounded-[14px] text-[15px] font-semibold", className)} onClick={() => setOpen(true)}>
+          <Bike className="mr-1 size-5" /> {label}
+        </Button>
+      )}
       <RideDialog open={open} onClose={() => setOpen(false)} />
     </>
   );
@@ -287,7 +305,7 @@ export function RideDialog({
             )}
           </p>
 
-          <div className="overflow-hidden rounded-2xl bg-card">
+          <div className="overflow-hidden rounded-[20px] bg-card">
             <button
               type="button"
               className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-semibold"

@@ -36,10 +36,10 @@ export function ProfileScreen() {
           Settings
         </Link>
       </div>
-      <h1 className="text-[34px] leading-none font-bold tracking-tight">Profile</h1>
+      <h1 className="page-title">Profile</h1>
       <p className="mt-2 text-sm text-faint">Your log lives on this phone. Kilograms only.</p>
       <ProgressPanel />
-      <section className="mt-5 rounded-2xl bg-card p-4" aria-label="Sessions in the last 8 days">
+      <section className="mt-5 rounded-[20px] bg-card p-4" aria-label="Sessions in the last 8 days">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[15px] font-semibold">Last 8 days</h2>
           <span className="text-xs text-faint">
@@ -69,7 +69,7 @@ export function ProfileScreen() {
         <Stat label="All-time volume" value={formatVolume(stats.totalVolume)} />
       </div>
       <section className="mt-6">
-        <h2 className="text-[22px] font-semibold tracking-tight">Weekly volume</h2>
+        <h2 className="section-title">Weekly volume</h2>
         <p className="text-xs text-faint">Ticked working sets, kg × reps, Monday–Sunday. Last 12 weeks.</p>
         <BarChart
           bars={weeks.map((w) => ({ label: dayMonth(w.weekStart), value: w.volume }))}
@@ -78,7 +78,7 @@ export function ProfileScreen() {
         />
       </section>
       <section className="mt-6">
-        <h2 className="text-[22px] font-semibold tracking-tight">Sessions per week</h2>
+        <h2 className="section-title">Sessions per week</h2>
         <p className="text-xs text-faint">Gym sessions only; rides are not counted.</p>
         <BarChart
           bars={weeks.map((w) => ({ label: dayMonth(w.weekStart), value: w.sessions }))}
@@ -86,7 +86,7 @@ export function ProfileScreen() {
           ariaLabel="Gym sessions per week, last 12 weeks"
         />
       </section>
-      <h2 className="mt-7 text-[22px] font-semibold tracking-tight">Recent PRs</h2>
+      <h2 className="section-title mt-7">Recent PRs</h2>
       {prs.length === 0 ? (
         <p className="mt-2 text-sm leading-6 text-faint">Finish a workout and a PR shows up when a set beats your previous best estimated 1RM.</p>
       ) : (
@@ -110,7 +110,7 @@ export function ProfileScreen() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-card p-3">
+    <div className="rounded-[20px] bg-card p-3">
       <div className="text-xs text-faint">{label}</div>
       <div className="mt-1 text-lg font-semibold tabular tracking-tight">{value}</div>
     </div>

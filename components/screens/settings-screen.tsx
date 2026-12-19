@@ -43,7 +43,7 @@ export function SettingsScreen() {
   return (
     <div className="min-h-dvh px-4 screen-top pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <div className="h-10" />
-      <h1 className="text-[34px] leading-none font-bold tracking-tight">Settings</h1>
+      <h1 className="page-title">Settings</h1>
       <p className="mt-2 text-sm font-semibold text-faint">Version {APP_VERSION}</p>
       <Button
         variant="outline"
@@ -133,7 +133,7 @@ export function SettingsScreen() {
           on={store.settings.shiftEndDefault}
           onChange={(shiftEndDefault) => void store.updateSettings({ shiftEndDefault })}
         />
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-[20px] bg-card px-3 py-3">
           <label htmlFor="shift-end" className="text-[15px] font-medium">
             Stop time
           </label>
@@ -153,7 +153,7 @@ export function SettingsScreen() {
           onChange={(on) => void store.updateSettings({ effortField: on ? "rpe" : "off" })}
         />
         {(store.settings.effortField ?? "off") !== "off" ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-card px-3 py-3">
             <span className="text-[15px] font-medium">Show</span>
             <div className="flex rounded-lg bg-deep p-0.5 text-sm font-semibold" role="radiogroup" aria-label="Effort scale">
               {(
@@ -331,7 +331,7 @@ export function SettingsScreen() {
 
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (value: boolean) => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-[20px] bg-card px-3 py-3">
       <span className="text-[15px] font-medium">{label}</span>
       <button
         type="button"

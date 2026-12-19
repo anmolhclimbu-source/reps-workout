@@ -237,7 +237,7 @@ export function WorkoutScreen() {
       </header>
 
       {planDescription ? (
-        <p className="mb-4 rounded-2xl border border-border bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
+        <p className="mb-4 rounded-2xl bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
       ) : null}
 
       {workout.exercises.length === 0 ? (
@@ -258,7 +258,7 @@ export function WorkoutScreen() {
           const previous = previousFor(exercise.exerciseId, workout.startedAt, workouts, exercises);
           const exerciseLabel = meta?.name ?? "exercise";
           return (
-            <section className="rounded-2xl border border-border bg-card p-3.5">
+            <section className="rounded-2xl bg-card p-3.5">
               <div className="flex items-start gap-1">
                 <DragHandle index={exerciseIndex} label={exerciseLabel} />
                 <div className="min-w-0 flex-1">

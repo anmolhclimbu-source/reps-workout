@@ -98,12 +98,12 @@ export function StartScreen() {
       ) : null}
 
       <section className="mt-6">
-        <h2 className="text-xl font-bold">Workout in progress</h2>
+        <h2 className="text-[22px] font-semibold tracking-tight">Workout in progress</h2>
         {active ? (
           <button
             type="button"
             onClick={() => router.push(`/workout?id=${active.id}`)}
-            className="mt-3 w-full rounded-2xl border border-border bg-card p-4 text-left"
+            className="mt-3 w-full rounded-2xl bg-card p-4 text-left"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -121,8 +121,8 @@ export function StartScreen() {
       </section>
 
       <section className="mt-6">
-        <h2 className="text-xl font-bold">Quick Start</h2>
-        <Button className="mt-3 h-[52px] w-full rounded-xl text-[17px] font-bold" onClick={() => begin({ kind: "empty" })}>
+        <h2 className="text-[22px] font-semibold tracking-tight">Quick Start</h2>
+        <Button className="mt-3 h-[52px] w-full rounded-xl text-[17px] font-semibold" onClick={() => begin({ kind: "empty" })}>
           Start an Empty Workout
         </Button>
         <LogRideButton className="mt-2" />
@@ -130,7 +130,7 @@ export function StartScreen() {
 
       <section className="mt-7">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">Templates</h2>
+          <h2 className="text-[22px] font-semibold tracking-tight">Templates</h2>
           <button
             type="button"
             onClick={() => router.push("/template")}
@@ -150,7 +150,7 @@ export function StartScreen() {
                 .filter(Boolean)
                 .join(", ");
               return (
-                <article key={template.id} className="relative flex min-h-[158px] flex-col rounded-2xl border border-border bg-card p-3.5">
+                <article key={template.id} className="relative flex min-h-[158px] flex-col rounded-2xl bg-card p-3.5">
                   <button
                     type="button"
                     className="absolute inset-0 rounded-2xl"
@@ -201,7 +201,7 @@ export function StartScreen() {
                   <button
                     key={template.id}
                     type="button"
-                    className="rounded-xl border border-border bg-card px-3 py-3 text-left"
+                    className="rounded-xl bg-card px-3 py-3 text-left"
                     onClick={() => router.push(`/template/preview?id=${template.id}`)}
                   >
                     <span className="font-semibold">{template.name}</span>

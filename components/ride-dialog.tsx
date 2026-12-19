@@ -287,7 +287,7 @@ export function RideDialog({
             )}
           </p>
 
-          <div className="rounded-2xl border border-border">
+          <div className="overflow-hidden rounded-2xl bg-card">
             <button
               type="button"
               className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-semibold"

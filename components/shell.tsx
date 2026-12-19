@@ -41,7 +41,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <RestHost />
       {hideTabs ? null : (
         <nav
-          className="fixed bottom-0 left-1/2 z-20 flex w-full max-w-[480px] -translate-x-1/2 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+          className="fixed bottom-0 left-1/2 z-20 flex w-full max-w-[480px] -translate-x-1/2 border-t-[0.5px] border-white/8 bg-[rgba(23,25,29,0.88)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px]"
           aria-label="Primary"
         >
           {TABS.map((tab) => {
@@ -53,11 +53,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium",
-                  active ? "text-white" : "text-faint",
+                  "flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-tight",
+                  active ? "text-gym" : "text-[#a6acb8]",
                 )}
               >
-                <Icon className={cn(tab.label === "Start Workout" ? "size-7" : "size-6")} strokeWidth={active ? 2.4 : 2} />
+                <Icon className={cn(tab.label === "Start Workout" ? "size-7" : "size-6")} strokeWidth={active ? 2.2 : 1.8} />
                 {tab.label}
               </Link>
             );

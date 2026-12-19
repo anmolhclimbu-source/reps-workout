@@ -89,12 +89,12 @@ export function TemplatePreviewScreen() {
           Edit
         </Link>
       </div>
-      <h1 className="mt-3 text-[32px] leading-none font-bold tracking-tight">{template.name}</h1>
+      <h1 className="page-title mt-3">{template.name}</h1>
       <p className="mt-2 text-sm text-faint">
         {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. The kilograms on each card are this template&apos;s defaults. A workout still starts from the last time you logged that lift, or from Coach&apos;s baseline if you have not logged it.
       </p>
       {template.description?.trim() ? (
-        <p className="mt-3 rounded-2xl border border-border bg-card px-3.5 py-3 text-sm leading-6 text-foreground">{template.description.trim()}</p>
+        <p className="mt-3 rounded-[20px] bg-card px-3.5 py-3 text-sm leading-6 text-foreground">{template.description.trim()}</p>
       ) : null}
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
       <div className="mt-5">
@@ -115,7 +115,7 @@ export function TemplatePreviewScreen() {
             const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";
             const last = previousFor(exercise.exerciseId, Number.POSITIVE_INFINITY, workouts, exercises);
             return (
-              <section key={exercise.id} className="rounded-2xl border border-border bg-card p-4">
+              <section key={exercise.id} className="rounded-[20px] bg-card p-4">
                 <h2 className="text-[17px] font-semibold">{name}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {exercise.sets} × {repsLabel(exercise)} · {formatKg(exercise.weightKg)} kg
@@ -143,7 +143,7 @@ export function TemplatePreviewScreen() {
         )}
       </div>
       <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <Button className="h-14 w-full rounded-xl text-[17px] font-bold" onClick={() => (active ? setConfirm(true) : void start())}>
+        <Button className="h-[46px] w-full rounded-[14px] text-[15px] font-semibold" onClick={() => (active ? setConfirm(true) : void start())}>
           Start workout
         </Button>
       </div>

@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   bodyWeightSummary,
-  formatCurrentWeight,
   formatEntryDate,
   formatTargetDate,
   localDateIso,
@@ -19,6 +18,7 @@ import { useStore } from "@/lib/store";
 
 export function BodyWeightCard({ startOpen = false }: { startOpen?: boolean }) {
   const { bodyWeights, settings } = useStore();
+  const startKg = bodyWeights.slice().sort((a, b) => a.recordedAt - b.recordedAt)[0]?.kg ?? null;
   const [open, setOpen] = useState(startOpen);
   const [now] = useState(() => Date.now());
   const summary = useMemo(
@@ -33,51 +33,78 @@ export function BodyWeightCard({ startOpen = false }: { startOpen?: boolean }) {
       : summary.toGoKg <= 0
         ? "On target"
         : `${formatKg(summary.toGoKg)} kg to go`;
-  const rate =
-    summary.kgPerWeek != null && summary.toGoKg != null && summary.toGoKg > 0
-      ? `about ${formatKg(summary.kgPerWeek)} kg/week`
-      : null;
-  const clothes = summary.inClothes ? (summary.mixedClothes ? "incl. in clothes" : "in clothes") : null;
-
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-5 w-full rounded-2xl border border-border bg-card p-4 text-left"
+        className="mt-4 flex w-full items-center gap-3 rounded-[20px] bg-card px-[18px] py-4 text-left"
         aria-label="Body weight. Tap to log, edit entries, or change your target."
       >
-        {empty ? (
-          <>
-            <div className="text-xs font-semibold tracking-wide text-faint">BODY WEIGHT</div>
-            <div className="mt-1 text-lg font-bold">Tap to add</div>
-            <p className="mt-1 text-sm text-faint">
-              Target {formatKg(summary.targetKg)} kg by {formatTargetDate(summary.targetDate)}
-            </p>
-          </>
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <div className="text-xs font-semibold tracking-wide text-faint">CURRENT</div>
-              <div className="mt-1 text-lg font-bold leading-tight">{formatCurrentWeight(summary)}</div>
-              <p className="mt-1 text-sm text-faint">
-                {summary.latest ? formatEntryDate(summary.latest.recordedAt) : ""}
-                {clothes ? ` · ${clothes}` : ""}
+        <div className="min-w-0 flex-1">
+          <div className="meta-label">BODY WEIGHT</div>
+          {empty ? (
+            <>
+              <div className="mt-1 text-[25px] font-bold leading-none">Tap to add</div>
+              <p className="mt-1.5 text-[12px] leading-4 text-[#a6acb8]">
+                Goal {formatKg(summary.targetKg)} kg · {formatTargetDate(summary.targetDate)}
               </p>
-            </div>
-            <div>
-              <div className="text-xs font-semibold tracking-wide text-faint">TARGET</div>
-              <div className="mt-1 text-lg font-bold leading-tight">{formatKg(summary.targetKg)} kg</div>
-              <p className="mt-1 text-sm text-faint">{formatTargetDate(summary.targetDate)}</p>
-            </div>
-            <p className="col-span-2 text-sm text-muted-foreground">
-              {[toGo, rate].filter(Boolean).join(" · ")}
-            </p>
-          </div>
-        )}
+            </>
+          ) : (
+            <>
+              <div className="mt-1 flex items-baseline gap-1">
+                <span className="tabular text-[25px] font-bold leading-none">{formatKg(summary.currentKg ?? 0)}</span>
+                <span className="text-[14px] text-[#a6acb8]">kg</span>
+              </div>
+              {summary.useAverage ? <p className="mt-1 text-[11px] text-[#7c828e]">7-day average</p> : null}
+              <p className="mt-1.5 text-[12px] leading-4 text-[#a6acb8]">
+                Goal {formatKg(summary.targetKg)} kg · {formatTargetDate(summary.targetDate)}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-4 text-[#a6acb8]">{toGo}</p>
+            </>
+          )}
+        </div>
+        <WeightRing
+          progress={weightProgress(startKg, summary.currentKg, summary.targetKg)}
+          label={summary.toGoKg == null ? "—" : summary.toGoKg <= 0 ? "0" : formatKg(summary.toGoKg)}
+        />
       </button>
       <BodyWeightDialog open={open} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+function weightProgress(startKg: number | null, currentKg: number | null, targetKg: number): number {
+  if (startKg == null || currentKg == null) return 0;
+  const span = startKg - targetKg;
+  if (Math.abs(span) < 0.05) return currentKg === targetKg ? 1 : 0;
+  return Math.max(0, Math.min(1, (startKg - currentKg) / span));
+}
+
+function WeightRing({ progress, label }: { progress: number; label: string }) {
+  const size = 64;
+  const stroke = 5;
+  const radius = (size - stroke) / 2;
+  const circ = 2 * Math.PI * radius;
+  const offset = circ * (1 - progress);
+  return (
+    <div className="relative size-16 shrink-0" aria-hidden>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(58, 130, 214, 0.22)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#3a82d6"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-[15px] font-semibold tabular text-white">{label}</span>
+    </div>
   );
 }
 

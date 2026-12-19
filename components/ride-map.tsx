@@ -53,7 +53,7 @@ export function RideMap({ track, className }: { track: [number, number][]; class
 
   if (track.length < 2) return null;
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border border-border bg-deep", className)}>
+    <div className={cn("relative overflow-hidden rounded-2xl bg-deep", className)}>
       <div ref={host} className="h-56 w-full" role="img" aria-label="Map of the ride" />
       {failed ? <p className="absolute inset-0 grid place-items-center text-sm text-faint">The map could not load. Check your connection.</p> : null}
     </div>

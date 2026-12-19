@@ -2,7 +2,7 @@
 
 /** Small dependency-free SVG charts. */
 
-const BLUE = "#2f9bf2";
+const BLUE = "#3a82d6";
 const GRID = "rgba(255,255,255,0.08)";
 const TEXT = "rgba(255,255,255,0.45)";
 

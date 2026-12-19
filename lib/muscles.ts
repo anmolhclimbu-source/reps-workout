@@ -131,14 +131,14 @@ export const FOCUS_COLORS: Record<FocusStatus, string> = {
   active: "#3ddc97",
   fresh: "#f0a04b",
   fading: "#9a7068",
-  "needs-focus": "#4a5362",
+  "needs-focus": "#5c6370",
 };
 
 const FOCUS_DARK: Record<FocusStatus, string> = {
   active: "#147a52",
   fresh: "#8a5a12",
   fading: "#5c403c",
-  "needs-focus": "#4a5362",
+  "needs-focus": "#5c6370",
 };
 
 export interface StrengthRank {

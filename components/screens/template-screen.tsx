@@ -122,7 +122,7 @@ function TemplateEditor({ initial, position }: { initial: Template | null; posit
         renderItem={(exercise, index) => {
           const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";
           return (
-            <section className="rounded-2xl border border-border bg-card p-3.5">
+            <section className="rounded-[20px] bg-card p-3.5">
               <div className="flex items-start gap-1">
                 <DragHandle index={index} label={name} />
                 <h2 className="min-w-0 flex-1 pt-2.5 text-[16px] font-semibold">{name}</h2>

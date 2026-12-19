@@ -203,7 +203,7 @@ export function RideDialog({
                 onClick={() => setDirection(value)}
                 className={cn(
                   "h-10 rounded-xl text-sm font-semibold",
-                  direction === value ? "bg-gym text-white" : "bg-deep text-muted-foreground",
+                  direction === value ? "bg-gym-fill text-white" : "bg-deep text-muted-foreground",
                 )}
               >
                 Commute {value}
@@ -307,7 +307,7 @@ export function RideDialog({
                         href={stravaGpxUrl(strava.id)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-10 items-center rounded-xl bg-gym px-3 font-semibold text-white"
+                        className="inline-flex h-10 items-center rounded-xl bg-gym-fill px-3 font-semibold text-white"
                       >
                         Download GPX from Strava
                       </a>

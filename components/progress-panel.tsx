@@ -110,7 +110,7 @@ export function ProgressPanel() {
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-faint">
-          <Legend swatch="#0a84ff" label="Gym" />
+          <Legend swatch="#8aa3be" label="Gym" />
           <Legend swatch="#30d158" label="Ride" />
           <Legend swatch="#2c2c2e" label="Rest" />
         </div>
@@ -321,8 +321,8 @@ export function ProgressPanel() {
 
 function dayColor(kind: DayKind | null, future: boolean): string {
   if (future) return "transparent";
-  if (kind === "both") return "linear-gradient(135deg, #0a84ff 50%, #30d158 50%)";
-  if (kind === "gym") return "#0a84ff";
+  if (kind === "both") return "linear-gradient(135deg, #8aa3be 50%, #30d158 50%)";
+  if (kind === "gym") return "#8aa3be";
   if (kind === "ride") return "#30d158";
   return "#2c2c2e";
 }

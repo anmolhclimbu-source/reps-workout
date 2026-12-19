@@ -358,7 +358,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-9 place-items-center rounded-lg text-sm font-bold",
-                        setTypeOf(set) === "normal" ? "bg-deep text-foreground" : "bg-gym text-white",
+                        setTypeOf(set) === "normal" ? "bg-deep text-foreground" : "bg-gym-fill text-white",
                       )}
                     >
                       {setBadge(exercise.sets, setIndex)}
@@ -410,7 +410,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-full border-2",
-                        set.completed ? "border-gym bg-gym text-white" : "border-[#636366]",
+                        set.completed ? "border-gym-fill bg-gym-fill text-white" : "border-[#636366]",
                       )}
                     >
                       {set.completed ? <Check className="size-5" strokeWidth={3} /> : null}
@@ -671,7 +671,7 @@ export function WorkoutScreen() {
                 }}
               >
                 {label}
-                <span className="grid size-10 place-items-center rounded-lg bg-gym text-base text-white">{badge}</span>
+                <span className="grid size-10 place-items-center rounded-lg bg-gym-fill text-base text-white">{badge}</span>
               </button>
             ))}
             <button
@@ -751,7 +751,7 @@ function ExerciseMenu({
                 type="button"
                 className={cn(
                   "h-9 rounded-full px-3 text-sm font-semibold",
-                  exercise.restS === seconds ? "bg-gym text-white" : "bg-deep",
+                  exercise.restS === seconds ? "bg-gym-fill text-white" : "bg-deep",
                 )}
                 onClick={() => onChange((entry) => ({ ...entry, restS: seconds }))}
               >

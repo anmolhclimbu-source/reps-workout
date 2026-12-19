@@ -53,7 +53,7 @@ export function ProfileScreen() {
           </span>
           <div className="flex gap-1.5" aria-hidden>
             {Array.from({ length: Math.max(win.target, win.count) }, (_, i) => (
-              <span key={i} className={cn("size-3.5 rounded-full", i < win.count ? "bg-gym" : "bg-deep")} />
+              <span key={i} className={cn("size-3.5 rounded-full", i < win.count ? "bg-gym-fill" : "bg-deep")} />
             ))}
           </div>
         </div>

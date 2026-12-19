@@ -114,7 +114,7 @@ export const RANK_COLORS: Record<RankTier, string> = {
   diamond: "#64d2ff",
   ruby: "#ff375f",
   champion: "#bf5af2",
-  symmetric: "#0a84ff",
+  symmetric: "#8aa3be",
 };
 
 export type FocusStatus = "active" | "fresh" | "fading" | "needs-focus";

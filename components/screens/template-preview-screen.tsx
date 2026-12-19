@@ -185,7 +185,7 @@ export function OverloadChip({
       </span>
       {accepted ? null : (
         <>
-          <button type="button" className="h-8 rounded-full bg-gym px-3 font-semibold text-white" onClick={() => onAccept(suggestion.toKg)}>
+          <button type="button" className="h-8 rounded-full bg-gym-fill px-3 font-semibold text-white" onClick={() => onAccept(suggestion.toKg)}>
             Accept
           </button>
           <button type="button" className="h-8 px-2 font-semibold text-faint" onClick={onIgnore}>

@@ -70,7 +70,7 @@ export function ExerciseDetailScreen() {
                     role="radio"
                     aria-checked={chartMode === value}
                     onClick={() => setChartMode(value)}
-                    className={chartMode === value ? "rounded-md bg-gym px-2.5 py-1 text-white" : "px-2.5 py-1 text-muted-foreground"}
+                    className={chartMode === value ? "rounded-md bg-gym-fill px-2.5 py-1 text-white" : "px-2.5 py-1 text-muted-foreground"}
                   >
                     {label}
                   </button>

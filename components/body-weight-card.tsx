@@ -200,7 +200,7 @@ function BodyWeightDialog({ open, onClose }: { open: boolean; onClose: () => voi
                 onClick={() => setInClothes(option.value)}
                 className={
                   inClothes === option.value
-                    ? "h-10 rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
+                    ? "h-10 rounded-xl border border-white/12 bg-primary text-sm font-semibold text-primary-foreground"
                     : "h-10 rounded-xl bg-deep text-sm font-semibold text-muted-foreground"
                 }
               >

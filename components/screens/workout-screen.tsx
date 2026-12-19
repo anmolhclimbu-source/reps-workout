@@ -410,7 +410,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-full border-2",
-                        set.completed ? "border-gym-fill bg-gym-fill text-white" : "border-[#636366]",
+                        set.completed ? "border-gym-tick bg-gym-tick text-white" : "border-[#636366]",
                       )}
                     >
                       {set.completed ? <Check className="size-5" strokeWidth={3} /> : null}

@@ -27,11 +27,11 @@ export function RideMap({ track, className }: { track: [number, number][]; class
           maxZoom: 19,
           attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
         }).addTo(map);
-        const line = L.polyline(track, { color: "#8aa3be", weight: 4, opacity: 0.92 }).addTo(map);
-        L.circleMarker(track[0]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#30d158", fillOpacity: 1 })
+        const line = L.polyline(track, { color: "#fc4c02", weight: 4, opacity: 0.9 }).addTo(map);
+        L.circleMarker(track[0]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#22c55e", fillOpacity: 1 })
           .bindTooltip("Start")
           .addTo(map);
-        L.circleMarker(track[track.length - 1]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#ff453a", fillOpacity: 1 })
+        L.circleMarker(track[track.length - 1]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#ef4444", fillOpacity: 1 })
           .bindTooltip("Finish")
           .addTo(map);
         map.fitBounds(line.getBounds(), { padding: [16, 16] });

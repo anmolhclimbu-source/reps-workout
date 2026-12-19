@@ -123,19 +123,19 @@ export function BodyFigure({
   const regions = side === "front" ? FRONT : BACK;
   return (
     <svg viewBox="0 0 200 500" className="h-auto w-[220px] max-w-full" role="group" aria-label={`${label} body`}>
-      <path d={HEAD} fill="#48484a" />
-      <path d="M70 96 C62 130 66 180 74 220 C80 250 70 268 78 286 H122 C130 268 120 250 126 220 C134 180 138 130 130 96 C114 88 86 88 70 96 Z" fill="#2c2c2e" />
-      <rect x="90" y="64" width="20" height="40" rx="9" fill="#3a3a3c" />
+      <path d={HEAD} fill="#2a3544" />
+      <path d="M70 96 C62 130 66 180 74 220 C80 250 70 268 78 286 H122 C130 268 120 250 126 220 C134 180 138 130 130 96 C114 88 86 88 70 96 Z" fill="#1c2633" />
+      <rect x="90" y="64" width="20" height="40" rx="9" fill="#243044" />
       {LIMBS.map((d) => (
         <g key={d}>
-          <path d={d} fill="#3a3a3c" />
-          <path d={d} fill="#3a3a3c" transform="translate(200 0) scale(-1 1)" />
+          <path d={d} fill="#243044" />
+          <path d={d} fill="#243044" transform="translate(200 0) scale(-1 1)" />
         </g>
       ))}
-      <ellipse cx="122" cy="470" rx="16" ry="7" fill="#3a3a3c" />
-      <ellipse cx="78" cy="470" rx="16" ry="7" fill="#3a3a3c" />
-      <ellipse cx="146" cy="286" rx="9" ry="11" fill="#3a3a3c" />
-      <ellipse cx="54" cy="286" rx="9" ry="11" fill="#3a3a3c" />
+      <ellipse cx="122" cy="470" rx="16" ry="7" fill="#243044" />
+      <ellipse cx="78" cy="470" rx="16" ry="7" fill="#243044" />
+      <ellipse cx="146" cy="286" rx="9" ry="11" fill="#243044" />
+      <ellipse cx="54" cy="286" rx="9" ry="11" fill="#243044" />
       {regions.map((region) => {
         const fill = colorFor(region.id);
         const glow = glowFor(region.id);
@@ -183,11 +183,11 @@ function MusclePath({
     <path
       d={d}
       fill={fill}
-      stroke={selected ? "#f5f5f7" : "#1c1c1e"}
-      strokeWidth={selected ? 1.8 : 0.9}
+      stroke={selected ? "#ffffff" : "#10161e"}
+      strokeWidth={selected ? 2.2 : 1.25}
       strokeLinejoin="round"
       transform={mirror ? "translate(200 0) scale(-1 1)" : undefined}
-      style={glow ? { filter: `drop-shadow(0 0 3px ${fill}66)` } : undefined}
+      style={glow ? { filter: `drop-shadow(0 0 6px ${fill})` } : undefined}
     />
   );
 }

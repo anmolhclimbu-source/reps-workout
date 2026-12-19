@@ -9,7 +9,7 @@ export function RankBadge({
   sub?: 1 | 2 | 3;
   size?: number;
 }) {
-  const color = tier ? RANK_COLORS[tier] : "#8e8e93";
+  const color = tier ? RANK_COLORS[tier] : "#8b95a3";
   const crowned = tier === "champion" || tier === "symmetric";
   return (
     <svg width={size} height={size * 0.82} viewBox="0 0 128 104" aria-hidden>
@@ -18,7 +18,7 @@ export function RankBadge({
       <path d="M40 46 C28 40 18 46 14 56 C24 52 32 56 40 66 Z" fill="#fff" opacity="0.28" />
       <path d="M88 46 C100 40 110 46 114 56 C104 52 96 56 88 66 Z" fill="#fff" opacity="0.28" />
       {crowned ? (
-        <path d="M46 24 L52 12 L58 22 L64 8 L70 22 L76 12 L82 24 L78 28 H50 Z" fill="#ffd60a" />
+        <path d="M46 24 L52 12 L58 22 L64 8 L70 22 L76 12 L82 24 L78 28 H50 Z" fill="#f5c542" />
       ) : null}
       <path d="M64 20 L92 34 V58 C92 78 64 96 64 96 C64 96 36 78 36 58 V34 Z" fill={color} />
       <path d="M64 28 L84 38 V58 C84 72 64 86 64 86 C64 86 44 72 44 58 V38 Z" fill="#121820" opacity="0.28" />

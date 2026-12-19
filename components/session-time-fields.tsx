@@ -58,7 +58,7 @@ export function SessionTimeFields({
             aria-checked={shiftOn}
             aria-label="Shift night stop"
             onClick={() => onShiftOn(!shiftOn)}
-            className={cn("h-7 w-12 shrink-0 rounded-full p-0.5", shiftOn ? "bg-gym-fill" : "bg-fill")}
+            className={cn("h-7 w-12 shrink-0 rounded-full p-0.5", shiftOn ? "bg-gym" : "bg-[#3a4656]")}
           >
             <span className={cn("block size-6 rounded-full bg-white transition-transform", shiftOn && "translate-x-5")} />
           </button>

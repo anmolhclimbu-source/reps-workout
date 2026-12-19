@@ -110,8 +110,8 @@ export function ProgressPanel() {
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-faint">
-          <Legend swatch="#8aa3be" label="Gym" />
-          <Legend swatch="#30d158" label="Ride" />
+          <Legend swatch="#2f9bf2" label="Gym" />
+          <Legend swatch="#3ddc97" label="Ride" />
           <Legend swatch="#2c2c2e" label="Rest" />
         </div>
       </section>
@@ -139,9 +139,9 @@ export function ProgressPanel() {
         {mode === "activity" ? (
           <>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Pill className="bg-[#30d158]/15 text-[#30d158]">{activity.active} active</Pill>
-              <Pill className="bg-[#ff9f0a]/15 text-[#ff9f0a]">{activity.fresh} fresh / ready</Pill>
-              <Pill className="bg-white/6 text-faint">{activity.fading + activity.needsFocus} fading — needs focus</Pill>
+              <Pill className="bg-[#3ddc97]/15 text-[#b6f5d8]">{activity.active} active</Pill>
+              <Pill className="bg-[#f0a04b]/15 text-[#ffd7a8]">{activity.fresh} fresh / ready</Pill>
+              <Pill className="bg-white/5 text-faint">{activity.fading + activity.needsFocus} fading — needs focus</Pill>
             </div>
             <p className="mt-2 text-xs leading-5 text-faint">
               Colour fades when you stop training a muscle. Bright is the last 2 days, warm is 3–6, dull is 7–13, grey is 14 or more, or never.
@@ -196,7 +196,7 @@ export function ProgressPanel() {
                 >
                   <span
                     className="size-3 shrink-0 rounded-full"
-                    style={{ background: color }}
+                    style={{ background: color, boxShadow: glowFor(id) ? `0 0 8px ${color}` : undefined }}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{MUSCLE_LABELS[id]}</span>
@@ -321,9 +321,9 @@ export function ProgressPanel() {
 
 function dayColor(kind: DayKind | null, future: boolean): string {
   if (future) return "transparent";
-  if (kind === "both") return "linear-gradient(135deg, #8aa3be 50%, #30d158 50%)";
-  if (kind === "gym") return "#8aa3be";
-  if (kind === "ride") return "#30d158";
+  if (kind === "both") return "linear-gradient(135deg, #2f9bf2 50%, #3ddc97 50%)";
+  if (kind === "gym") return "#2f9bf2";
+  if (kind === "ride") return "#3ddc97";
   return "#2c2c2e";
 }
 
@@ -347,7 +347,7 @@ function ModeButton({ active, onClick, children }: { active: boolean; onClick: (
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={cn("h-9 rounded-full text-sm font-semibold", active ? "bg-fill text-foreground" : "text-faint")}
+      className={cn("h-9 rounded-full text-sm font-semibold", active ? "bg-card text-white" : "text-faint")}
     >
       {children}
     </button>

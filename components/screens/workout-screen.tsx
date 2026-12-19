@@ -208,7 +208,7 @@ export function WorkoutScreen() {
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs font-semibold",
-                    time.budget === "over" ? "bg-destructive text-white" : time.budget === "soft" ? "bg-[#ff9f0a] text-black" : "bg-deep text-foreground",
+                    time.budget === "over" ? "bg-destructive text-white" : time.budget === "soft" ? "bg-amber-400 text-black" : "bg-deep text-foreground",
                   )}
                 >
                   {remaining}
@@ -228,7 +228,7 @@ export function WorkoutScreen() {
             role="alert"
             className={cn(
               "mt-2 rounded-xl px-3 py-2 text-sm font-semibold",
-              time.tone === "alert" ? "bg-destructive text-white" : "bg-[#ff9f0a] text-black",
+              time.tone === "alert" ? "bg-destructive text-white" : "bg-amber-400 text-black",
             )}
           >
             {time.message}
@@ -358,7 +358,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-9 place-items-center rounded-lg text-sm font-bold",
-                        setTypeOf(set) === "normal" ? "bg-deep text-foreground" : "bg-gym-fill text-white",
+                        setTypeOf(set) === "normal" ? "bg-deep text-foreground" : "bg-gym text-white",
                       )}
                     >
                       {setBadge(exercise.sets, setIndex)}
@@ -410,7 +410,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-full border-2",
-                        set.completed ? "border-gym-tick bg-gym-tick text-white" : "border-[#636366]",
+                        set.completed ? "border-gym bg-gym text-white" : "border-[#5c6b7e]",
                       )}
                     >
                       {set.completed ? <Check className="size-5" strokeWidth={3} /> : null}
@@ -671,12 +671,12 @@ export function WorkoutScreen() {
                 }}
               >
                 {label}
-                <span className="grid size-10 place-items-center rounded-lg bg-gym-fill text-base text-white">{badge}</span>
+                <span className="grid size-10 place-items-center rounded-lg bg-gym text-base text-white">{badge}</span>
               </button>
             ))}
             <button
               type="button"
-              className="h-14 rounded-xl bg-destructive text-lg font-semibold text-white"
+              className="h-14 rounded-xl bg-[#ff4d4f] text-lg font-bold text-white"
               onClick={() => {
                 if (!typePicker) return;
                 deleteSet(typePicker.exerciseIndex, typePicker.setIndex);
@@ -751,7 +751,7 @@ function ExerciseMenu({
                 type="button"
                 className={cn(
                   "h-9 rounded-full px-3 text-sm font-semibold",
-                  exercise.restS === seconds ? "bg-gym-fill text-white" : "bg-deep",
+                  exercise.restS === seconds ? "bg-gym text-white" : "bg-deep",
                 )}
                 onClick={() => onChange((entry) => ({ ...entry, restS: seconds }))}
               >

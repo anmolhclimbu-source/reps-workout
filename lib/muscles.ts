@@ -106,15 +106,15 @@ export const RANK_TIER_LABELS: Record<RankTier, string> = {
 export const SUBTIER_LABELS = ["I", "II", "III"] as const;
 
 export const RANK_COLORS: Record<RankTier, string> = {
-  iron: "#8e8e93",
-  bronze: "#c4a06a",
-  silver: "#d1d1d6",
-  gold: "#ffd60a",
-  emerald: "#30d158",
-  diamond: "#64d2ff",
-  ruby: "#ff375f",
-  champion: "#bf5af2",
-  symmetric: "#8aa3be",
+  iron: "#9aa3ad",
+  bronze: "#d4894c",
+  silver: "#d5dee8",
+  gold: "#f5c542",
+  emerald: "#3dcc8a",
+  diamond: "#7fd0ff",
+  ruby: "#f0546e",
+  champion: "#c084fc",
+  symmetric: "#6cb6ff",
 };
 
 export type FocusStatus = "active" | "fresh" | "fading" | "needs-focus";
@@ -128,17 +128,17 @@ export const FOCUS_LABELS: Record<FocusStatus, string> = {
 
 /** Fixed swatches for the activity scale. The body uses these hues. */
 export const FOCUS_COLORS: Record<FocusStatus, string> = {
-  active: "#30d158",
-  fresh: "#ff9f0a",
-  fading: "#8e8e93",
-  "needs-focus": "#636366",
+  active: "#3ddc97",
+  fresh: "#f0a04b",
+  fading: "#9a7068",
+  "needs-focus": "#4a5362",
 };
 
 const FOCUS_DARK: Record<FocusStatus, string> = {
-  active: "#1b7a38",
-  fresh: "#8a5608",
-  fading: "#48484a",
-  "needs-focus": "#636366",
+  active: "#147a52",
+  fresh: "#8a5a12",
+  fading: "#5c403c",
+  "needs-focus": "#4a5362",
 };
 
 export interface StrengthRank {

@@ -2,9 +2,9 @@
 
 /** Small dependency-free SVG charts. */
 
-const BLUE = "#8aa3be";
+const BLUE = "#2f9bf2";
 const GRID = "rgba(255,255,255,0.08)";
-const TEXT = "rgba(235,235,245,0.45)";
+const TEXT = "rgba(255,255,255,0.45)";
 
 function niceMax(max: number): number {
   if (!(max > 0)) return 1;

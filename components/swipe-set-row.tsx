@@ -97,7 +97,7 @@ export function SwipeSetRow({
         aria-label="Delete set"
         tabIndex={offset < 0 ? 0 : -1}
         className={cn(
-          "absolute inset-y-0 right-0 w-24 rounded-r-xl border-0 bg-destructive p-0 text-base font-semibold text-white",
+          "absolute inset-y-0 right-0 w-24 rounded-r-xl border-0 bg-[#ff4d4f] p-0 text-base font-semibold text-white",
           offset < 0 ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onClick={onDelete}

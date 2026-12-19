@@ -168,7 +168,7 @@ export function SettingsScreen() {
                   role="radio"
                   aria-checked={store.settings.effortField === value}
                   onClick={() => void store.updateSettings({ effortField: value })}
-                  className={store.settings.effortField === value ? "rounded-md bg-gym-fill px-2.5 py-1 text-white" : "px-2.5 py-1 text-muted-foreground"}
+                  className={store.settings.effortField === value ? "rounded-md bg-gym px-2.5 py-1 text-white" : "px-2.5 py-1 text-muted-foreground"}
                 >
                   {label}
                 </button>
@@ -339,7 +339,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
         aria-checked={on}
         aria-label={label}
         onClick={() => onChange(!on)}
-        className={cn("h-7 w-12 rounded-full p-0.5", on ? "bg-gym-fill" : "bg-fill")}
+        className={cn("h-7 w-12 rounded-full p-0.5", on ? "bg-gym" : "bg-[#3a4656]")}
       >
         <span className={cn("block size-6 rounded-full bg-white transition-transform", on && "translate-x-5")} />
       </button>

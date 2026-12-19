@@ -269,11 +269,11 @@ function MonthGrid({
               key={key}
               type="button"
               onClick={() => onPick(key)}
-              className={cn("mx-auto grid size-9 place-items-center rounded-full text-sm", selected === key && "bg-gym-fill text-white")}
+              className={cn("mx-auto grid size-9 place-items-center rounded-full text-sm", selected === key && "bg-gym text-white")}
             >
               <span className="relative">
                 {date}
-                {marks.has(date) ? <span className="absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-gym-fill" /> : null}
+                {marks.has(date) ? <span className="absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-gym" /> : null}
               </span>
             </button>
           );

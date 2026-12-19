@@ -94,7 +94,7 @@ export function TemplatePreviewScreen() {
         {template.exercises.length} exercise{template.exercises.length === 1 ? "" : "s"}. The kilograms on each card are this template&apos;s defaults. A workout still starts from the last time you logged that lift, or from Coach&apos;s baseline if you have not logged it.
       </p>
       {template.description?.trim() ? (
-        <p className="mt-3 rounded-2xl border border-border bg-card px-3.5 py-3 text-sm leading-6 text-foreground">{template.description.trim()}</p>
+        <p className="mt-3 rounded-2xl bg-card px-3.5 py-3 text-sm leading-6 text-foreground">{template.description.trim()}</p>
       ) : null}
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
       <div className="mt-5">
@@ -115,7 +115,7 @@ export function TemplatePreviewScreen() {
             const name = exercises.find((item) => item.id === exercise.exerciseId)?.name ?? "Exercise";
             const last = previousFor(exercise.exerciseId, Number.POSITIVE_INFINITY, workouts, exercises);
             return (
-              <section key={exercise.id} className="rounded-2xl border border-border bg-card p-4">
+              <section key={exercise.id} className="rounded-2xl bg-card p-4">
                 <h2 className="text-[17px] font-semibold">{name}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {exercise.sets} × {repsLabel(exercise)} · {formatKg(exercise.weightKg)} kg

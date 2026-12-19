@@ -208,7 +208,7 @@ export function WorkoutScreen() {
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs font-semibold",
-                    time.budget === "over" ? "bg-destructive text-white" : time.budget === "soft" ? "bg-amber-400 text-black" : "bg-deep text-foreground",
+                    time.budget === "over" ? "bg-destructive text-white" : time.budget === "soft" ? "bg-[#ff9f0a] text-black" : "bg-deep text-foreground",
                   )}
                 >
                   {remaining}
@@ -228,7 +228,7 @@ export function WorkoutScreen() {
             role="alert"
             className={cn(
               "mt-2 rounded-xl px-3 py-2 text-sm font-semibold",
-              time.tone === "alert" ? "bg-destructive text-white" : "bg-amber-400 text-black",
+              time.tone === "alert" ? "bg-destructive text-white" : "bg-[#ff9f0a] text-black",
             )}
           >
             {time.message}
@@ -237,7 +237,7 @@ export function WorkoutScreen() {
       </header>
 
       {planDescription ? (
-        <p className="mb-4 rounded-2xl border border-border bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
+        <p className="mb-4 rounded-2xl bg-card px-3.5 py-3 text-sm leading-6">{planDescription}</p>
       ) : null}
 
       {workout.exercises.length === 0 ? (
@@ -258,7 +258,7 @@ export function WorkoutScreen() {
           const previous = previousFor(exercise.exerciseId, workout.startedAt, workouts, exercises);
           const exerciseLabel = meta?.name ?? "exercise";
           return (
-            <section className="rounded-2xl border border-border bg-card p-3.5">
+            <section className="rounded-2xl bg-card p-3.5">
               <div className="flex items-start gap-1">
                 <DragHandle index={exerciseIndex} label={exerciseLabel} />
                 <div className="min-w-0 flex-1">
@@ -410,7 +410,7 @@ export function WorkoutScreen() {
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-full border-2",
-                        set.completed ? "border-gym bg-gym text-white" : "border-[#5c6b7e]",
+                        set.completed ? "border-gym bg-gym text-white" : "border-[#636366]",
                       )}
                     >
                       {set.completed ? <Check className="size-5" strokeWidth={3} /> : null}
@@ -676,7 +676,7 @@ export function WorkoutScreen() {
             ))}
             <button
               type="button"
-              className="h-14 rounded-xl bg-[#ff4d4f] text-lg font-bold text-white"
+              className="h-14 rounded-xl bg-destructive text-lg font-semibold text-white"
               onClick={() => {
                 if (!typePicker) return;
                 deleteSet(typePicker.exerciseIndex, typePicker.setIndex);

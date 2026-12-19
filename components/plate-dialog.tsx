@@ -49,7 +49,7 @@ export function PlateDialog({
                 <span className="w-16 shrink-0 font-semibold">{formatKg(set.kg)} kg</span>
                 <span className={repeat ? "text-faint" : "text-foreground"}>
                   {formatPlates(load)}
-                  {load.shortKg > 0 ? <span className="block text-xs text-amber-400">Closest: {formatKg(load.loadedKg)} kg</span> : null}
+                  {load.shortKg > 0 ? <span className="block text-xs text-[#ff9f0a]">Closest: {formatKg(load.loadedKg)} kg</span> : null}
                 </span>
               </li>
             );

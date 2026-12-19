@@ -82,15 +82,15 @@ export function ProgressPanel() {
 
   return (
     <div className="mt-5 min-w-0" data-testid="progress-panel">
-      <section className="rounded-2xl border border-border bg-card p-4" aria-label="Streak" data-testid="streak-card">
+      <section className="rounded-2xl bg-card p-4" aria-label="Streak" data-testid="streak-card">
         <div className="flex items-end justify-between gap-3">
           <div>
             <div className="text-xs font-semibold tracking-wide text-faint">STREAK</div>
-            <div className={cn("mt-1 text-4xl font-bold tabular", streak.current > 0 && "text-gym")}>{streak.current}</div>
+            <div className={cn("mt-1 text-4xl font-semibold tabular tracking-tight", streak.current > 0 && "text-gym")}>{streak.current}</div>
           </div>
           <div className="text-right">
             <div className="text-xs text-faint">Longest</div>
-            <div className="text-xl font-bold tabular">{streak.longest}</div>
+            <div className="text-xl font-semibold tabular">{streak.longest}</div>
           </div>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{streak.message}</p>
@@ -104,20 +104,20 @@ export function ProgressPanel() {
           {streak.weeks.flat().map((day) => (
             <span
               key={day.ts}
-              className={cn("aspect-square min-w-0 rounded-[2px]", day.today && "ring-1 ring-white/80")}
+              className={cn("aspect-square min-w-0 rounded-[3px]", day.today && "ring-1 ring-white/70")}
               style={{ background: dayColor(day.kind, day.future) }}
             />
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-faint">
-          <Legend swatch="#2f9bf2" label="Gym" />
-          <Legend swatch="#3ddc97" label="Ride" />
-          <Legend swatch="#1a212c" label="Rest" />
+          <Legend swatch="#0a84ff" label="Gym" />
+          <Legend swatch="#30d158" label="Ride" />
+          <Legend swatch="#2c2c2e" label="Rest" />
         </div>
       </section>
 
       <section className="mt-4 min-w-0" aria-label="Muscles">
-        <h2 className="text-xl font-bold">Muscles</h2>
+        <h2 className="text-[22px] font-semibold tracking-tight">Muscles</h2>
         <div className="mt-3 grid grid-cols-2 rounded-full bg-deep p-1" role="tablist" aria-label="Body map mode">
           <ModeButton active={mode === "activity"} onClick={() => setMode("activity")}>
             Activity
@@ -139,9 +139,9 @@ export function ProgressPanel() {
         {mode === "activity" ? (
           <>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Pill className="bg-[#3ddc97]/15 text-[#b6f5d8]">{activity.active} active</Pill>
-              <Pill className="bg-[#f0a04b]/15 text-[#ffd7a8]">{activity.fresh} fresh / ready</Pill>
-              <Pill className="bg-white/5 text-faint">{activity.fading + activity.needsFocus} fading — needs focus</Pill>
+              <Pill className="bg-[#30d158]/15 text-[#30d158]">{activity.active} active</Pill>
+              <Pill className="bg-[#ff9f0a]/15 text-[#ff9f0a]">{activity.fresh} fresh / ready</Pill>
+              <Pill className="bg-white/6 text-faint">{activity.fading + activity.needsFocus} fading — needs focus</Pill>
             </div>
             <p className="mt-2 text-xs leading-5 text-faint">
               Colour fades when you stop training a muscle. Bright is the last 2 days, warm is 3–6, dull is 7–13, grey is 14 or more, or never.
@@ -158,7 +158,7 @@ export function ProgressPanel() {
           </div>
         )}
 
-        <div className="mt-3 rounded-2xl bg-[#1a212c] px-2 py-3" data-testid="body-map">
+        <div className="mt-3 rounded-2xl bg-card px-2 py-3" data-testid="body-map">
           <div className="mx-auto grid w-full max-w-[240px] grid-cols-2 rounded-full bg-deep p-1" role="tablist" aria-label="Body side">
             <ModeButton active={side === "front"} onClick={() => setSide("front")}>
               Front
@@ -196,7 +196,7 @@ export function ProgressPanel() {
                 >
                   <span
                     className="size-3 shrink-0 rounded-full"
-                    style={{ background: color, boxShadow: glowFor(id) ? `0 0 8px ${color}` : undefined }}
+                    style={{ background: color }}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{MUSCLE_LABELS[id]}</span>
@@ -205,8 +205,17 @@ export function ProgressPanel() {
                     </span>
                   </span>
                   <span
-                    className="shrink-0 text-sm font-semibold"
-                    style={mode === "ranks" && rank.rank ? { color: RANK_COLORS[rank.rank.tier] } : undefined}
+                    className={cn(
+                      "shrink-0 text-sm font-medium",
+                      mode === "activity" && (muscle.status === "needs-focus" || muscle.status === "fading") && "text-faint",
+                    )}
+                    style={
+                      mode === "ranks" && rank.rank
+                        ? { color: RANK_COLORS[rank.rank.tier] }
+                        : mode === "activity" && (muscle.status === "active" || muscle.status === "fresh")
+                          ? { color: FOCUS_COLORS[muscle.status] }
+                          : undefined
+                    }
                   >
                     {mode === "activity" ? muscle.statusLabel : (rank.rank?.label ?? "Unranked")}
                   </span>
@@ -224,7 +233,7 @@ export function ProgressPanel() {
             ) : (
               <ul className="mt-2 grid gap-2">
                 {topLifts.map((lift) => (
-                  <li key={lift.exerciseId} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
+                  <li key={lift.exerciseId} className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-2.5">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{lift.name}</span>
                       <span className="text-xs text-faint">
@@ -312,10 +321,10 @@ export function ProgressPanel() {
 
 function dayColor(kind: DayKind | null, future: boolean): string {
   if (future) return "transparent";
-  if (kind === "both") return "linear-gradient(135deg, #2f9bf2 50%, #3ddc97 50%)";
-  if (kind === "gym") return "#2f9bf2";
-  if (kind === "ride") return "#3ddc97";
-  return "#1a212c";
+  if (kind === "both") return "linear-gradient(135deg, #0a84ff 50%, #30d158 50%)";
+  if (kind === "gym") return "#0a84ff";
+  if (kind === "ride") return "#30d158";
+  return "#2c2c2e";
 }
 
 function Legend({ swatch, label }: { swatch: string; label: string }) {
@@ -338,7 +347,7 @@ function ModeButton({ active, onClick, children }: { active: boolean; onClick: (
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={cn("h-9 rounded-full text-sm font-semibold", active ? "bg-card text-white" : "text-faint")}
+      className={cn("h-9 rounded-full text-sm font-semibold", active ? "bg-fill text-foreground" : "text-faint")}
     >
       {children}
     </button>

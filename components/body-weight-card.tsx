@@ -44,7 +44,7 @@ export function BodyWeightCard({ startOpen = false }: { startOpen?: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-5 w-full rounded-2xl border border-border bg-card p-4 text-left"
+        className="mt-5 w-full rounded-2xl bg-card p-4 text-left"
         aria-label="Body weight. Tap to log, edit entries, or change your target."
       >
         {empty ? (
@@ -59,7 +59,7 @@ export function BodyWeightCard({ startOpen = false }: { startOpen?: boolean }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="text-xs font-semibold tracking-wide text-faint">CURRENT</div>
-              <div className="mt-1 text-lg font-bold leading-tight">{formatCurrentWeight(summary)}</div>
+              <div className="mt-1 text-lg font-semibold tabular leading-tight">{formatCurrentWeight(summary)}</div>
               <p className="mt-1 text-sm text-faint">
                 {summary.latest ? formatEntryDate(summary.latest.recordedAt) : ""}
                 {clothes ? ` · ${clothes}` : ""}
@@ -67,7 +67,7 @@ export function BodyWeightCard({ startOpen = false }: { startOpen?: boolean }) {
             </div>
             <div>
               <div className="text-xs font-semibold tracking-wide text-faint">TARGET</div>
-              <div className="mt-1 text-lg font-bold leading-tight">{formatKg(summary.targetKg)} kg</div>
+              <div className="mt-1 text-lg font-semibold tabular leading-tight">{formatKg(summary.targetKg)} kg</div>
               <p className="mt-1 text-sm text-faint">{formatTargetDate(summary.targetDate)}</p>
             </div>
             <p className="col-span-2 text-sm text-muted-foreground">

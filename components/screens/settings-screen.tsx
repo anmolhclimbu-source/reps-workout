@@ -133,7 +133,7 @@ export function SettingsScreen() {
           on={store.settings.shiftEndDefault}
           onChange={(shiftEndDefault) => void store.updateSettings({ shiftEndDefault })}
         />
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-3">
           <label htmlFor="shift-end" className="text-[15px] font-medium">
             Stop time
           </label>
@@ -153,7 +153,7 @@ export function SettingsScreen() {
           onChange={(on) => void store.updateSettings({ effortField: on ? "rpe" : "off" })}
         />
         {(store.settings.effortField ?? "off") !== "off" ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-3">
             <span className="text-[15px] font-medium">Show</span>
             <div className="flex rounded-lg bg-deep p-0.5 text-sm font-semibold" role="radiogroup" aria-label="Effort scale">
               {(
@@ -263,7 +263,7 @@ export function SettingsScreen() {
 
       <section className="mt-8 grid gap-3">
         <h2 className="text-lg font-semibold">This phone</h2>
-        <RestoreCoachButton className="flex h-11 w-full items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold" />
+        <RestoreCoachButton className="flex h-11 w-full items-center justify-center rounded-lg bg-card text-sm font-semibold" />
         <p className="text-sm leading-5 text-faint">
           Puts the six Push, Pull, and Legs plans back to Coach&apos;s sets, notes, and order. Templates you created, workouts, rides, and body weight stay.
         </p>
@@ -331,7 +331,7 @@ export function SettingsScreen() {
 
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (value: boolean) => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-3">
       <span className="text-[15px] font-medium">{label}</span>
       <button
         type="button"
@@ -339,7 +339,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
         aria-checked={on}
         aria-label={label}
         onClick={() => onChange(!on)}
-        className={cn("h-7 w-12 rounded-full p-0.5", on ? "bg-gym" : "bg-[#3a4656]")}
+        className={cn("h-7 w-12 rounded-full p-0.5", on ? "bg-gym" : "bg-fill")}
       >
         <span className={cn("block size-6 rounded-full bg-white transition-transform", on && "translate-x-5")} />
       </button>

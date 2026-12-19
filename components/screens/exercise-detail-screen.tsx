@@ -53,7 +53,7 @@ export function ExerciseDetailScreen() {
         {exercise.custom ? " · Custom" : ""}
       </p>
       {trend.length > 0 ? (
-        <section className="mt-4 rounded-2xl border border-border bg-card p-3">
+        <section className="mt-4 rounded-2xl bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{mode === "e1rm" ? "Estimated 1RM" : mode === "kg" ? "Best set weight" : "Best set reps"}</h2>
             {loaded ? (
@@ -120,7 +120,7 @@ export function ExerciseDetailScreen() {
             const workout = workouts.find((item) => item.id === session.workoutId);
             const pr = workout ? prExerciseIds(workout, workouts).includes(exercise.id) : false;
             return (
-              <li key={session.workoutId} className="rounded-xl border border-border bg-card px-3 py-3">
+              <li key={session.workoutId} className="rounded-xl bg-card px-3 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <Link href={`/history/detail?id=${session.workoutId}`} className="font-medium">
                     {formatDay(session.at)}

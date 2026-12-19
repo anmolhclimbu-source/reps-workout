@@ -27,11 +27,11 @@ export function RideMap({ track, className }: { track: [number, number][]; class
           maxZoom: 19,
           attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
         }).addTo(map);
-        const line = L.polyline(track, { color: "#fc4c02", weight: 4, opacity: 0.9 }).addTo(map);
-        L.circleMarker(track[0]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#22c55e", fillOpacity: 1 })
+        const line = L.polyline(track, { color: "#0a84ff", weight: 4, opacity: 0.92 }).addTo(map);
+        L.circleMarker(track[0]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#30d158", fillOpacity: 1 })
           .bindTooltip("Start")
           .addTo(map);
-        L.circleMarker(track[track.length - 1]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#ef4444", fillOpacity: 1 })
+        L.circleMarker(track[track.length - 1]!, { radius: 6, color: "#ffffff", weight: 2, fillColor: "#ff453a", fillOpacity: 1 })
           .bindTooltip("Finish")
           .addTo(map);
         map.fitBounds(line.getBounds(), { padding: [16, 16] });
@@ -53,7 +53,7 @@ export function RideMap({ track, className }: { track: [number, number][]; class
 
   if (track.length < 2) return null;
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border border-border bg-deep", className)}>
+    <div className={cn("relative overflow-hidden rounded-2xl bg-deep", className)}>
       <div ref={host} className="h-56 w-full" role="img" aria-label="Map of the ride" />
       {failed ? <p className="absolute inset-0 grid place-items-center text-sm text-faint">The map could not load. Check your connection.</p> : null}
     </div>

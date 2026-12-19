@@ -113,34 +113,42 @@ export function RestHost() {
     >
       <div
         className={cn(
-          "flex items-center gap-2 px-3 py-2.5",
-          done ? "rest-flash bg-white text-deep" : "bg-gym text-white",
+          "flex items-center gap-2 border-t border-white/10 px-3 py-2.5",
+          done ? "rest-flash bg-[#30d158] text-black" : "bg-card text-foreground",
           hideTabs && "pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         )}
       >
         <button
           type="button"
-          className="grid h-11 min-w-14 place-items-center rounded-lg bg-black/15 text-sm font-bold"
+          className={cn(
+            "grid h-11 min-w-14 place-items-center rounded-xl text-sm font-semibold",
+            done ? "bg-black/10" : "bg-deep",
+          )}
           onClick={() => shift(-15)}
         >
           −15
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <div className="tabular text-2xl font-bold leading-none">{done ? "0:00" : formatRest(remaining)}</div>
-          <div className={cn("mt-1 truncate text-xs", done ? "text-deep/70" : "text-white/85")}>
+          <div className={cn("tabular text-2xl font-semibold leading-none tracking-tight", !done && "text-gym")}>
+            {done ? "0:00" : formatRest(remaining)}
+          </div>
+          <div className={cn("mt-1 truncate text-xs", done ? "text-black/70" : "text-faint")}>
             {done ? "Rest finished" : "Rest"} · {exerciseName}
           </div>
         </div>
         <button
           type="button"
-          className="grid h-11 min-w-14 place-items-center rounded-lg bg-black/15 text-sm font-bold"
+          className={cn(
+            "grid h-11 min-w-14 place-items-center rounded-xl text-sm font-semibold",
+            done ? "bg-black/10" : "bg-deep",
+          )}
           onClick={() => shift(15)}
         >
           +15
         </button>
         <button
           type="button"
-          className="h-11 rounded-lg px-3 text-sm font-bold"
+          className={cn("h-11 rounded-xl px-3 text-sm font-semibold", done ? "text-black" : "text-gym")}
           onClick={() => void patchWorkout(active.id, (workout) => ({ ...workout, rest: null }))}
         >
           {done ? "OK" : "Skip"}

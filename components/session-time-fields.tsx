@@ -20,7 +20,7 @@ export function SessionTimeFields({
   onShiftTime: (hhmm: string) => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-2xl border border-border bg-card p-4">
+    <div className="grid gap-3 rounded-2xl bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="budget-min" className="text-[15px] font-medium">
           Time budget
@@ -58,7 +58,7 @@ export function SessionTimeFields({
             aria-checked={shiftOn}
             aria-label="Shift night stop"
             onClick={() => onShiftOn(!shiftOn)}
-            className={cn("h-7 w-12 shrink-0 rounded-full p-0.5", shiftOn ? "bg-gym" : "bg-[#3a4656]")}
+            className={cn("h-7 w-12 shrink-0 rounded-full p-0.5", shiftOn ? "bg-gym" : "bg-fill")}
           >
             <span className={cn("block size-6 rounded-full bg-white transition-transform", shiftOn && "translate-x-5")} />
           </button>

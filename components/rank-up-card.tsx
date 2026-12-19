@@ -12,7 +12,7 @@ export function RankUpCard({
 }) {
   const hero = celebration.rankUps[0] ?? null;
   const title = hero ? "Rank up" : "New PR";
-  const color = hero ? RANK_COLORS[hero.toTier] : "#f5c542";
+  const color = hero ? RANK_COLORS[hero.toTier] : "#ffd60a";
   const matchingPr = hero ? celebration.prs.find((pr) => pr.name === hero.name) : celebration.prs[0];
   const extras = celebration.rankUps.slice(1, 4);
   const hidden = Math.max(0, celebration.rankUps.length - 1 - extras.length);
@@ -23,7 +23,7 @@ export function RankUpCard({
       role="status"
       aria-live="polite"
       className="relative rounded-3xl border bg-card p-4"
-      style={{ borderColor: `${color}99`, boxShadow: `0 16px 40px ${color}33` }}
+      style={{ borderColor: `${color}55`, boxShadow: `0 12px 32px ${color}22` }}
     >
       {onDismiss ? (
         <button

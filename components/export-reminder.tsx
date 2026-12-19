@@ -12,8 +12,8 @@ export function ExportReminder() {
   if (!exportReminderDue(settings, now)) return null;
   const days = daysSince(settings.lastExportAt, now);
   return (
-    <section className="mt-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
-      <h2 className="font-semibold">Back up your log</h2>
+    <section className="mt-4 rounded-2xl bg-card p-4">
+      <h2 className="font-semibold text-[#ff9f0a]">Back up your log</h2>
       <p className="mt-1 text-sm leading-5 text-muted-foreground">
         {days == null
           ? "You have not saved a backup yet. Save one to Files so a phone reset cannot lose your workouts."

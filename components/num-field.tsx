@@ -49,7 +49,7 @@ export function NumField({
         const n = Number(raw);
         if (Number.isFinite(n)) onChange(n);
       }}
-      className={className ?? "h-11 rounded-lg border-0 bg-input px-1 text-center text-base font-semibold"}
+      className={className ?? "tabular h-11 rounded-lg border-0 bg-input px-1 text-center text-base font-semibold"}
     />
   );
 }
